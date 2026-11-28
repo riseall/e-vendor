@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EvaluationSetting;
 use App\Models\User;
 use App\Models\VendorAnnualEvaluation;
 use App\Models\VendorApplication;
@@ -173,6 +174,7 @@ class DashboardController extends Controller
             ->values();
 
         // ── 4. SUPPLIER PERFORMANCE (top 5 dari Evaluasi Tahunan) ────────
+        $evalSettings = EvaluationSetting::getSettings();
         $latestAnnualYear = VendorAnnualEvaluation::where('final_score', '>', 0)
             ->where('status', '!=', VendorAnnualEvaluation::STATUS_REJECTED)
             ->max('year');
@@ -194,7 +196,7 @@ class DashboardController extends Controller
                 ->get()
                 ->keyBy('user_id');
 
-            $topPerformers = $topEvals->map(function ($ev) use ($users, $apps) {
+            $topPerformers = $topEvals->map(function ($ev) use ($users, $apps, $evalSettings) {
                 $app  = $apps->get($ev->vendor_id);
                 $user = $users->get($ev->vendor_id);
                 $name = ($app && $app->general && $app->general->nama_perusahaan)
@@ -203,9 +205,9 @@ class DashboardController extends Controller
 
                 $pct = (int) round(min(100, max(0, $ev->final_score)));
 
-                if ($pct >= 80) {
+                if ($ev->final_score >= $evalSettings->threshold_baik) {
                     $color = 'green';
-                } elseif ($pct >= 60) {
+                } elseif ($ev->final_score >= $evalSettings->threshold_cukup) {
                     $color = 'amber';
                 } else {
                     $color = 'red';
@@ -634,6 +636,7 @@ class DashboardController extends Controller
             ->get();
 
         $latestEvaluation = $evaluations->first();
+        $evaluationSettings = EvaluationSetting::getSettings();
 
         // 8. Kategori Terdaftar
         $categories = collect();
@@ -668,6 +671,7 @@ class DashboardController extends Controller
             'activeAudit',
             'evaluations',
             'latestEvaluation',
+            'evaluationSettings',
             'categories'
         ));
     }

@@ -114,6 +114,8 @@ class VendorSupplierController extends Controller
             ->orderByDesc('month')
             ->get();
 
-        return view('admin.supplier.show', compact('app', 'general', 'annualEvaluations', 'monthlyEvaluations'));
+        $evaluationSettings = \App\Models\EvaluationSetting::getSettings();
+
+        return view('admin.supplier.show', compact('app', 'general', 'annualEvaluations', 'monthlyEvaluations', 'evaluationSettings'));
     }
 }

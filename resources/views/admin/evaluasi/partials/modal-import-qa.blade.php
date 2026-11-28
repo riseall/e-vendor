@@ -51,9 +51,11 @@
                         class="p-3 rounded bg-light-primary border border-primary-light d-flex align-items-center justify-content-between mb-3">
                         <div>
                             <div class="font-weight-bolder text-primary font-size-sm mb-0">Belum punya template?</div>
-                            <div class="text-muted font-size-xs">Unduh format template Excel untuk pengisian nilai evaluasi.</div>
+                            <div class="text-muted font-size-xs">Unduh format template Excel untuk pengisian nilai
+                                evaluasi.</div>
                         </div>
-                        <a href="{{ asset('storage/templates/template_evaluasi.xlsx') }}" download="template_evaluasi.xlsx"
+                        <a href="{{ asset('storage/templates/template_evaluasi.xlsx') }}"
+                            download="template_evaluasi.xlsx"
                             class="btn btn-sm btn-primary font-weight-bolder px-3 text-nowrap ml-2">
                             <i class="fas fa-download mr-1"></i>Unduh Template
                         </a>
@@ -62,11 +64,13 @@
                     <div class="alert alert-custom alert-light-info p-3 mb-0" role="alert">
                         <div class="alert-icon"><i class="fas fa-info-circle text-info"></i></div>
                         <div class="alert-text font-size-xs">
-                            <strong>Pencocokan & Nilai yang Diperbarui:</strong><br>
+                            <strong>Pencocokan & Batas Nilai Maksimal (sesuai Bobot):</strong><br>
                             &bull; Pencocokan wajib via <code>supplier_code</code> (Kode Supplier QAD)<br>
-                            &bull; <code>Complain Score</code><br>
-                            &bull; <code>Incoming Material Score</code><br>
-                            &bull; <code>Safety & Environment Score</code>
+                            &bull; <code>Complain Score</code> (0 &ndash; {{ (float) $settings->weight_complain }})<br>
+                            &bull; <code>Incoming Material Score</code> (0 &ndash;
+                            {{ (float) $settings->weight_incoming_material }})<br>
+                            &bull; <code>Safety &amp; Environment Score</code> (0 &ndash;
+                            {{ (float) $settings->weight_safety_environment }})
                         </div>
                     </div>
                 </div>

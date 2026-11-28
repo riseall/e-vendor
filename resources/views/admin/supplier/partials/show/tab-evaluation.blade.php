@@ -1,4 +1,10 @@
 @php
+    $evalSettings = $evaluationSettings ?? \App\Models\EvaluationSetting::getSettings();
+    $catBadgeMap = [
+        'BAIK' => 'success',
+        'CUKUP' => 'warning',
+        'KURANG' => 'danger',
+    ];
     $months = [
         1 => 'Januari',
         2 => 'Februari',
@@ -158,12 +164,26 @@
                 <thead class="bg-light">
                     <tr>
                         <th class="pl-5" style="width: 80px;">Tahun</th>
-                        <th class="text-center">Delivery</th>
-                        <th class="text-center">Quality</th>
-                        <th class="text-center">Quantity</th>
-                        <th class="text-center">Complain</th>
+                        <th class="text-center">Delivery <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_delivery }})</span>
+                        </th>
+                        <th class="text-center">Quality <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_quality }})</span>
+                        </th>
+                        <th class="text-center">Quantity <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_quantity }})</span>
+                        </th>
+                        <th class="text-center">Complain <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_complain }})</span>
+                        </th>
+                        <th class="text-center">Material <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_incoming_material }})</span>
+                        </th>
+                        <th class="text-center">Safety <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_safety_environment }})</span>
+                        </th>
                         <th class="text-center">Skor Akhir</th>
-                        <th class="text-center">Grade</th>
+                        <th class="text-center">Kategori</th>
                         <th>Approval</th>
                         <th class="pr-5">Keputusan / Catatan</th>
                     </tr>
@@ -171,16 +191,7 @@
                 <tbody>
                     @forelse ($annualEvaluations as $annual)
                         @php
-                            $gradeColor = 'secondary';
-                            if ($annual->category === 'A') {
-                                $gradeColor = 'success';
-                            } elseif ($annual->category === 'B') {
-                                $gradeColor = 'primary';
-                            } elseif ($annual->category === 'C') {
-                                $gradeColor = 'warning';
-                            } elseif ($annual->category === 'D') {
-                                $gradeColor = 'danger';
-                            }
+                            $gradeColor = $catBadgeMap[$annual->category] ?? 'secondary';
                         @endphp
                         <tr>
                             <td class="pl-5 font-weight-bolder text-dark font-size-md">
@@ -194,13 +205,17 @@
                                 {{ number_format($annual->quantity_score_avg, 1) }}</td>
                             <td class="text-center font-weight-bold">
                                 {{ number_format($annual->complain_score_avg, 1) }}</td>
+                            <td class="text-center font-weight-bold">
+                                {{ number_format($annual->incoming_material_score_avg, 1) }}</td>
+                            <td class="text-center font-weight-bold">
+                                {{ number_format($annual->safety_environment_score_avg, 1) }}</td>
                             <td class="text-center font-weight-bolder font-size-md text-primary">
                                 {{ number_format($annual->final_score, 1) }}
                             </td>
                             <td class="text-center">
                                 <span
                                     class="badge badge-{{ $gradeColor }} font-weight-bolder px-3 py-1 font-size-sm">
-                                    Grade {{ $annual->category }}
+                                    {{ $annual->category ?: '-' }}
                                 </span>
                             </td>
                             <td>
@@ -233,7 +248,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="9" class="text-center text-muted py-6">
+                            <td colspan="11" class="text-center text-muted py-6">
                                 <i class="fas fa-chart-pie icon-2x d-block mb-2 text-muted"></i>
                                 Belum ada laporan Evaluasi Tahunan yang disahkan untuk vendor ini.
                             </td>
@@ -263,12 +278,24 @@
                 <thead class="bg-light sticky-top">
                     <tr>
                         <th class="pl-5" style="width: 130px;">Periode</th>
-                        <th class="text-center">Delivery</th>
-                        <th class="text-center">Quality</th>
-                        <th class="text-center">Quantity</th>
-                        <th class="text-center">Complain</th>
-                        <th class="text-center">Material</th>
-                        <th class="text-center">Safety</th>
+                        <th class="text-center">Delivery <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_delivery }})</span>
+                        </th>
+                        <th class="text-center">Quality <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_quality }})</span>
+                        </th>
+                        <th class="text-center">Quantity <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_quantity }})</span>
+                        </th>
+                        <th class="text-center">Complain <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_complain }})</span>
+                        </th>
+                        <th class="text-center">Material <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_incoming_material }})</span>
+                        </th>
+                        <th class="text-center">Safety <span
+                                class="text-muted font-weight-normal d-block font-size-xs">(/{{ (float) $evalSettings->weight_safety_environment }})</span>
+                        </th>
                         <th class="text-center">Total Skor</th>
                         <th class="text-center">Kategori</th>
                         <th class="pr-5">Catatan</th>
@@ -278,16 +305,7 @@
                     @forelse ($monthlyEvaluations as $monthly)
                         @php
                             $mMonth = $months[$monthly->month] ?? $monthly->month;
-                            $mGradeColor = 'secondary';
-                            if ($monthly->category === 'A') {
-                                $mGradeColor = 'success';
-                            } elseif ($monthly->category === 'B') {
-                                $mGradeColor = 'primary';
-                            } elseif ($monthly->category === 'C') {
-                                $mGradeColor = 'warning';
-                            } elseif ($monthly->category === 'D') {
-                                $mGradeColor = 'danger';
-                            }
+                            $mGradeColor = $catBadgeMap[$monthly->category] ?? 'secondary';
                         @endphp
                         <tr>
                             <td class="pl-5 font-weight-bolder text-dark">

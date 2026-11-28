@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\EvaluationSetting;
 use App\Models\VendorApplication;
 use App\Models\VendorEvaluation;
 use Illuminate\Http\Request;
@@ -61,6 +62,25 @@ class EvaluasiImportController extends Controller
                 }
             }
 
+            $settings = EvaluationSetting::getSettings();
+            $aspectColumns = [
+                'complain_score' => [
+                    'keys' => ['complain_score', 'skor_komplain'],
+                    'max' => $settings->weight_complain,
+                    'label' => 'Complain Score',
+                ],
+                'incoming_material_score' => [
+                    'keys' => ['incoming_material_score', 'skor_incoming'],
+                    'max' => $settings->weight_incoming_material,
+                    'label' => 'Incoming Material Score',
+                ],
+                'safety_environment_score' => [
+                    'keys' => ['safety_environment_score', 'skor_safety', 'skor_k3'],
+                    'max' => $settings->weight_safety_environment,
+                    'label' => 'Safety & Environment Score',
+                ],
+            ];
+
             $updatedCount = 0;
 
             DB::beginTransaction();
@@ -84,28 +104,33 @@ class EvaluasiImportController extends Controller
                     'year' => $year,
                 ]);
 
-                // Nilai Complain
-                $complainRaw = $row['complain_score'] ?? ($row['skor_komplain'] ?? null);
-                if ($complainRaw !== null && is_numeric($complainRaw)) {
-                    $evaluation->complain_score = max(0, min(100, floatval($complainRaw)));
-                } elseif (!$evaluation->exists) {
-                    $evaluation->complain_score = 0;
-                }
+                foreach ($aspectColumns as $field => $config) {
+                    $rawVal = null;
+                    foreach ($config['keys'] as $key) {
+                        if (array_key_exists($key, $row) && $row[$key] !== null && $row[$key] !== '') {
+                            $rawVal = $row[$key];
+                            break;
+                        }
+                    }
 
-                // Nilai Incoming Material
-                $incomingRaw = $row['incoming_material_score'] ?? ($row['skor_incoming'] ?? null);
-                if ($incomingRaw !== null && is_numeric($incomingRaw)) {
-                    $evaluation->incoming_material_score = max(0, min(100, floatval($incomingRaw)));
-                } elseif (!$evaluation->exists) {
-                    $evaluation->incoming_material_score = 0;
-                }
+                    if ($rawVal !== null) {
+                        if (!is_numeric($rawVal)) {
+                            throw new \InvalidArgumentException(
+                                "{$config['label']} untuk Supplier Code '{$supplierCode}' harus berupa angka."
+                            );
+                        }
 
-                // Nilai Safety & Environment
-                $safetyRaw = $row['safety_environment_score'] ?? ($row['skor_safety'] ?? ($row['skor_k3'] ?? null));
-                if ($safetyRaw !== null && is_numeric($safetyRaw)) {
-                    $evaluation->safety_environment_score = max(0, min(100, floatval($safetyRaw)));
-                } elseif (!$evaluation->exists) {
-                    $evaluation->safety_environment_score = 0;
+                        $numVal = floatval($rawVal);
+                        if ($numVal < 0 || $numVal > $config['max']) {
+                            throw new \InvalidArgumentException(
+                                "{$config['label']} untuk Supplier Code '{$supplierCode}' ({$numVal}) harus berada di antara 0 dan {$config['max']}."
+                            );
+                        }
+
+                        $evaluation->{$field} = $numVal;
+                    } elseif (!$evaluation->exists) {
+                        $evaluation->{$field} = 0;
+                    }
                 }
 
                 if (!$evaluation->exists) {
@@ -116,7 +141,7 @@ class EvaluasiImportController extends Controller
                 }
 
                 $evaluation->updated_by = Auth::id();
-                $evaluation->calculateTotalAndCategory();
+                $evaluation->calculateTotalAndCategory($settings);
                 $evaluation->save();
 
                 $updatedCount++;

@@ -68,7 +68,7 @@ class PullEvaluasiDataCommand extends Command
             $vendorId = $app->user_id;
 
             try {
-                $scores = $qadService->fetchQadScores($vendorId, $month, $year);
+                $scores = $qadService->fetchQadScores($vendorId, $month, $year, $settings);
 
                 $evaluation = VendorEvaluation::firstOrNew([
                     'vendor_id' => $vendorId,
@@ -81,11 +81,11 @@ class PullEvaluasiDataCommand extends Command
                 $evaluation->quality_score  = $scores['quality_score'] ?? 0;
                 $evaluation->quantity_score = $scores['quantity_score'] ?? 0;
 
-                // Nilai default untuk aspek manual jika baru dibuat
+                // Nilai default untuk aspek manual jika baru dibuat (maksimal sesuai bobot)
                 if (!$evaluation->exists) {
-                    $evaluation->complain_score = 100; // Default tanpa komplain jika belum ada komplain QA
-                    $evaluation->incoming_material_score = 100;
-                    $evaluation->safety_environment_score = 100;
+                    $evaluation->complain_score = $settings->weight_complain;
+                    $evaluation->incoming_material_score = $settings->weight_incoming_material;
+                    $evaluation->safety_environment_score = $settings->weight_safety_environment;
                 }
 
                 $evaluation->calculateTotalAndCategory($settings);

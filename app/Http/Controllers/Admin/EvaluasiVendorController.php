@@ -94,16 +94,18 @@ class EvaluasiVendorController extends Controller
      */
     public function storeMonthly(Request $request)
     {
+        $settings = EvaluationSetting::getSettings();
+
         $request->validate([
             'vendor_id' => 'required|exists:users,id',
             'month' => 'required|integer|min:1|max:12',
             'year' => 'required|integer|min:2020',
-            'delivery_score' => 'required|numeric|min:0|max:100',
-            'quality_score' => 'required|numeric|min:0|max:100',
-            'quantity_score' => 'required|numeric|min:0|max:100',
-            'complain_score' => 'required|numeric|min:0|max:100',
-            'incoming_material_score' => 'required|numeric|min:0|max:100',
-            'safety_environment_score' => 'required|numeric|min:0|max:100',
+            'delivery_score' => "required|numeric|min:0|max:{$settings->weight_delivery}",
+            'quality_score' => "required|numeric|min:0|max:{$settings->weight_quality}",
+            'quantity_score' => "required|numeric|min:0|max:{$settings->weight_quantity}",
+            'complain_score' => "required|numeric|min:0|max:{$settings->weight_complain}",
+            'incoming_material_score' => "required|numeric|min:0|max:{$settings->weight_incoming_material}",
+            'safety_environment_score' => "required|numeric|min:0|max:{$settings->weight_safety_environment}",
             'notes' => 'nullable|string',
         ]);
 
@@ -126,7 +128,7 @@ class EvaluasiVendorController extends Controller
             $evaluation->created_by = Auth::id();
         }
 
-        $evaluation->calculateTotalAndCategory();
+        $evaluation->calculateTotalAndCategory($settings);
         $evaluation->save();
 
         return redirect()->route('admin.evaluasi.index', [
@@ -141,6 +143,18 @@ class EvaluasiVendorController extends Controller
      */
     public function storeBatchMonthly(Request $request)
     {
+        $settings = EvaluationSetting::getSettings();
+
+        $request->validate([
+            'evaluations' => 'nullable|array',
+            'evaluations.*.delivery_score' => "nullable|numeric|min:0|max:{$settings->weight_delivery}",
+            'evaluations.*.quality_score' => "nullable|numeric|min:0|max:{$settings->weight_quality}",
+            'evaluations.*.quantity_score' => "nullable|numeric|min:0|max:{$settings->weight_quantity}",
+            'evaluations.*.complain_score' => "nullable|numeric|min:0|max:{$settings->weight_complain}",
+            'evaluations.*.incoming_material_score' => "nullable|numeric|min:0|max:{$settings->weight_incoming_material}",
+            'evaluations.*.safety_environment_score' => "nullable|numeric|min:0|max:{$settings->weight_safety_environment}",
+        ]);
+
         $month = (int) $request->input('month', date('n'));
         $year = (int) $request->input('year', date('Y'));
         $evaluationsData = $request->input('evaluations', []);
@@ -171,7 +185,7 @@ class EvaluasiVendorController extends Controller
                     $evaluation->created_by = Auth::id();
                 }
 
-                $evaluation->calculateTotalAndCategory();
+                $evaluation->calculateTotalAndCategory($settings);
                 $evaluation->save();
             }
 

@@ -53,21 +53,27 @@
                     <th style="min-width: 220px;">Nama Vendor & Info</th>
                     <th width="105" class="text-center text-primary">
                         Delivery
+                        <div class="font-size-xs text-muted font-weight-normal">Maks: {{ (float) $settings->weight_delivery }}</div>
                     </th>
                     <th width="105" class="text-center text-primary">
                         Quality
+                        <div class="font-size-xs text-muted font-weight-normal">Maks: {{ (float) $settings->weight_quality }}</div>
                     </th>
                     <th width="105" class="text-center text-primary">
                         Quantity
+                        <div class="font-size-xs text-muted font-weight-normal">Maks: {{ (float) $settings->weight_quantity }}</div>
                     </th>
                     <th width="105" class="text-center text-warning">
                         Complain
+                        <div class="font-size-xs text-muted font-weight-normal">Maks: {{ (float) $settings->weight_complain }}</div>
                     </th>
                     <th width="105" class="text-center text-warning">
                         Incoming
+                        <div class="font-size-xs text-muted font-weight-normal">Maks: {{ (float) $settings->weight_incoming_material }}</div>
                     </th>
                     <th width="105" class="text-center text-warning">
                         Safety/Env
+                        <div class="font-size-xs text-muted font-weight-normal">Maks: {{ (float) $settings->weight_safety_environment }}</div>
                     </th>
                     <th width="100" class="text-center" style="min-width: 90px;">Total Skor</th>
                     <th width="110" class="text-center" style="min-width: 100px;">Kategori</th>
@@ -117,19 +123,19 @@
 
                         {{-- Skor QAD --}}
                         <td class="align-middle">
-                            <input disabled type="text" step="0.01" min="0" max="100"
+                            <input disabled type="text" step="0.01" min="0" max="{{ $settings->weight_delivery }}"
                                 name="evaluations[{{ $v->id }}][delivery_score]"
                                 class="form-control form-control-sm text-center font-weight-bold delivery-input score-input"
                                 value="{{ number_format($dScore, 2, '.', '') }}">
                         </td>
                         <td class="align-middle">
-                            <input disabled type="text" step="0.01" min="0" max="100"
+                            <input disabled type="text" step="0.01" min="0" max="{{ $settings->weight_quality }}"
                                 name="evaluations[{{ $v->id }}][quality_score]"
                                 class="form-control form-control-sm text-center font-weight-bold quality-input score-input"
                                 value="{{ number_format($qScore, 2, '.', '') }}">
                         </td>
                         <td class="align-middle">
-                            <input disabled type="text" step="0.01" min="0" max="100"
+                            <input disabled type="text" step="0.01" min="0" max="{{ $settings->weight_quantity }}"
                                 name="evaluations[{{ $v->id }}][quantity_score]"
                                 class="form-control form-control-sm text-center font-weight-bold quantity-input score-input"
                                 value="{{ number_format($qtyScore, 2, '.', '') }}">
@@ -137,19 +143,19 @@
 
                         {{-- Skor QA Manual --}}
                         <td class="align-middle">
-                            <input disabled type="text" step="0.01" min="0" max="100"
+                            <input disabled type="text" step="0.01" min="0" max="{{ $settings->weight_complain }}"
                                 name="evaluations[{{ $v->id }}][complain_score]"
                                 class="form-control form-control-sm text-center font-weight-bold complain-input score-input"
                                 value="{{ number_format($compScore, 2, '.', '') }}">
                         </td>
                         <td class="align-middle">
-                            <input disabled type="text" step="0.01" min="0" max="100"
+                            <input disabled type="text" step="0.01" min="0" max="{{ $settings->weight_incoming_material }}"
                                 name="evaluations[{{ $v->id }}][incoming_material_score]"
                                 class="form-control form-control-sm text-center font-weight-bold incoming-input score-input"
                                 value="{{ number_format($incScore, 2, '.', '') }}">
                         </td>
                         <td class="align-middle">
-                            <input disabled type="text" step="0.01" min="0" max="100"
+                            <input disabled type="text" step="0.01" min="0" max="{{ $settings->weight_safety_environment }}"
                                 name="evaluations[{{ $v->id }}][safety_environment_score]"
                                 class="form-control form-control-sm text-center font-weight-bold safety-input score-input"
                                 value="{{ number_format($safeScore, 2, '.', '') }}">
@@ -239,12 +245,6 @@
 
             function updateRowScore(row) {
                 if (!table.length) return;
-                let wDel = parseFloat(table.data('w-del')) || 20;
-                let wQual = parseFloat(table.data('w-qual')) || 20;
-                let wQty = parseFloat(table.data('w-qty')) || 20;
-                let wComp = parseFloat(table.data('w-comp')) || 15;
-                let wInc = parseFloat(table.data('w-inc')) || 15;
-                let wSafe = parseFloat(table.data('w-safe')) || 10;
                 let thBaik = parseFloat(table.data('th-baik')) || 80;
                 let thCukup = parseFloat(table.data('th-cukup')) || 60;
 
@@ -255,8 +255,7 @@
                 let inc = parseFloat(row.find('.incoming-input').val()) || 0;
                 let safe = parseFloat(row.find('.safety-input').val()) || 0;
 
-                let total = ((d * wDel) + (q * wQual) + (qty * wQty) + (comp * wComp) + (inc * wInc) + (safe *
-                    wSafe)) / 100;
+                let total = d + q + qty + comp + inc + safe;
                 row.find('.total-score-cell').text(total.toFixed(2));
 
                 let catCell = row.find('.category-cell');

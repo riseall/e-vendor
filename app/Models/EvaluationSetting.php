@@ -51,4 +51,19 @@ class EvaluationSetting extends Model
         }
         return $setting;
     }
+
+    /**
+     * Tentukan kategori evaluasi berdasarkan total skor dan batas threshold.
+     */
+    public function classifyScore(float $score): string
+    {
+        if ($score >= $this->threshold_baik) {
+            return 'BAIK';
+        }
+        if ($score >= $this->threshold_cukup) {
+            return 'CUKUP';
+        }
+
+        return 'KURANG';
+    }
 }

@@ -60,23 +60,16 @@ class EvaluasiAnnualController extends Controller
             $avgIncoming = $monthlyEvals->avg('incoming_material_score');
             $avgSafety   = $monthlyEvals->avg('safety_environment_score');
 
-            // Kalkulasi final score terbobot sesuai pengaturan
-            $finalScore = ($avgDelivery * ($settings->weight_delivery / 100))
-                + ($avgQuality * ($settings->weight_quality / 100))
-                + ($avgQuantity * ($settings->weight_quantity / 100))
-                + ($avgComplain * ($settings->weight_complain / 100))
-                + ($avgIncoming * ($settings->weight_incoming_material / 100))
-                + ($avgSafety * ($settings->weight_safety_environment / 100));
+            // Kalkulasi final score (penjumlahan rata-rata 6 aspek; bobot adalah nilai maksimal tiap aspek)
+            $finalScore = $avgDelivery
+                + $avgQuality
+                + $avgQuantity
+                + $avgComplain
+                + $avgIncoming
+                + $avgSafety;
 
             $finalScore = round($finalScore, 2);
-
-            if ($finalScore >= $settings->threshold_baik) {
-                $category = 'BAIK';
-            } elseif ($finalScore >= $settings->threshold_cukup) {
-                $category = 'CUKUP';
-            } else {
-                $category = 'KURANG';
-            }
+            $category = $settings->classifyScore($finalScore);
 
             $annual = VendorAnnualEvaluation::firstOrNew([
                 'vendor_id' => $vendorId,

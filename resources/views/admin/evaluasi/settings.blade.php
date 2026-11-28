@@ -259,6 +259,9 @@
                                     <strong>Catatan Sistem:</strong><br>
                                     Perubahan bobot & threshold berlaku otomatis pada kalkulasi evaluasi bulanan dan
                                     pengesahan evaluasi tahunan selanjutnya.
+                                    Nilai bobot (%) merupakan <strong>nilai maksimal</strong> setiap aspek (misal 20% =
+                                    maksimal 20 poin), dan total skor adalah hasil penjumlahan seluruh aspek. Perubahan
+                                    bobot &amp; threshold berlaku pada input serta kalkulasi berikutnya.
                                 </div>
                             </div>
                         </div>
@@ -269,9 +272,9 @@
                             <i class="fas fa-arrow-left mr-2"></i>Kembali
                         </a>
                         @can('evaluasi-settings')
-                        <button type="submit" class="btn btn-primary font-weight-bolder px-8" id="btnSaveSettings">
-                            <i class="fas fa-save mr-2"></i>Simpan Pengaturan
-                        </button>
+                            <button type="submit" class="btn btn-primary font-weight-bolder px-8" id="btnSaveSettings">
+                                <i class="fas fa-save mr-2"></i>Simpan Pengaturan
+                            </button>
                         @endcan
                     </div>
                 </div>
