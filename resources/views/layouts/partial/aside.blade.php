@@ -273,7 +273,7 @@
                 @endcanany
 
                 @canany(['verifikasi-list', 'qa-risk-list', 'audit-list', 'supplier-list', 'rekualifikasi-list',
-                    'evaluasi-list'])
+                    'evaluasi-list', 'evaluasi-approval-list'])
                     <li class="menu-section">
                         <h4 class="menu-text">{{ __('vendor_management') }}</h4>
                         <i class="menu-icon ki ki-bold-more-hor icon-md"></i>
@@ -408,7 +408,7 @@
                         </li>
                     @endcan
                     @can('evaluasi-list')
-                        <li class="menu-item {{ request()->routeIs('admin.evaluasi.*') ? 'menu-item-active' : '' }}"
+                        <li class="menu-item {{ request()->routeIs('admin.evaluasi.*') && !request()->routeIs('admin.evaluasi.approval.*') ? 'menu-item-active' : '' }}"
                             aria-haspopup="true">
                             <a href="{{ route('admin.evaluasi.index') }}" class="menu-link">
                                 <span class="svg-icon menu-icon">
@@ -426,6 +426,28 @@
                                     </svg>
                                 </span>
                                 <span class="menu-text">{{ __('vendor_evaluation') }}</span>
+                            </a>
+                        </li>
+                    @endcan
+                    @can('evaluasi-approval-list')
+                        <li class="menu-item {{ request()->routeIs('admin.evaluasi.approval.*') ? 'menu-item-active' : '' }}"
+                            aria-haspopup="true">
+                            <a href="{{ route('admin.evaluasi.approval.index') }}" class="menu-link">
+                                <span class="svg-icon menu-icon">
+                                    <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" width="24px"
+                                        height="24px">
+                                        <g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd">
+                                            <rect x="0" y="0" width="24" height="24" />
+                                            <path
+                                                d="M12,2 L20,5 L20,12 C20,17 16.5,20.5 12,22 C7.5,20.5 4,17 4,12 L4,5 L12,2 Z"
+                                                fill="#000000" opacity="0.3" />
+                                            <path
+                                                d="M10.8,15.2 L7.8,12.2 C7.4,11.8 7.4,11.2 7.8,10.8 C8.2,10.4 8.8,10.4 9.2,10.8 L11.5,13.1 L15.8,8.8 C16.2,8.4 16.8,8.4 17.2,8.8 C17.6,9.2 17.6,9.8 17.2,10.2 L12.2,15.2 C11.8,15.6 11.2,15.6 10.8,15.2 Z"
+                                                fill="#000000" />
+                                        </g>
+                                    </svg>
+                                </span>
+                                <span class="menu-text">{{ __('evaluation_approval') }}</span>
                             </a>
                         </li>
                     @endcan

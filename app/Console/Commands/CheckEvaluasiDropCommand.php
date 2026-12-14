@@ -2,10 +2,9 @@
 
 namespace App\Console\Commands;
 
+use App\Models\VendorAnnualEvaluation;
 use App\Models\VendorApplication;
-use App\Models\VendorEvaluation;
 use App\Services\VendorRequalificationService;
-use Carbon\Carbon;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Log;
 
@@ -16,14 +15,14 @@ class CheckEvaluasiDropCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'evaluasi:check-drop-score {--month= : Bulan evaluasi yang dicek} {--year= : Tahun evaluasi yang dicek}';
+    protected $signature = 'evaluasi:check-drop-score {--year= : Tahun evaluasi yang dicek}';
 
     /**
      * The console command description.
      *
      * @var string
      */
-    protected $description = 'Cek penurunan skor evaluasi vendor (>= 20%) dan picu draf rekualifikasi otomatis';
+    protected $description = 'Cek penurunan skor evaluasi tahunan vendor (>= 20%) dan picu draf rekualifikasi otomatis';
 
     /**
      * Execute the console command.
@@ -33,49 +32,35 @@ class CheckEvaluasiDropCommand extends Command
      */
     public function handle(VendorRequalificationService $requalificationService)
     {
-        $monthOption = $this->option('month');
-        $yearOption  = $this->option('year');
-
-        if ($monthOption && $yearOption) {
-            $currentMonth = (int) $monthOption;
-            $currentYear  = (int) $yearOption;
+        $yearOption = $this->option('year');
+        if ($yearOption) {
+            $currentYear = (int) $yearOption;
         } else {
-            $lastMonth = Carbon::now()->subMonth();
-            $currentMonth = (int) $lastMonth->format('n');
-            $currentYear  = (int) $lastMonth->format('Y');
+            $currentYear = ((int) date('n') === 1) ? ((int) date('Y') - 1) : (int) date('Y');
         }
 
-        // Tentukan periode sebelumnya
-        $prevMonth = ($currentMonth === 1) ? 12 : ($currentMonth - 1);
-        $prevYear  = ($currentMonth === 1) ? ($currentYear - 1) : $currentYear;
+        $prevYear = $currentYear - 1;
 
-        $this->info("Memeriksa penurunan skor evaluasi: Periode {$currentMonth}-{$currentYear} vs {$prevMonth}-{$prevYear}...");
-        Log::info("Command evaluasi:check-drop-score dijalankan untuk periode {$currentMonth}-{$currentYear}");
+        $this->info("Memeriksa penurunan skor evaluasi tahunan: Tahun {$currentYear} vs {$prevYear}...");
+        Log::info("Command evaluasi:check-drop-score dijalankan untuk tahun {$currentYear}");
 
-        $currentEvaluations = VendorEvaluation::where('month', $currentMonth)
-            ->where('year', $currentYear)
-            ->get();
-
+        $currentEvaluations = VendorAnnualEvaluation::where('year', $currentYear)->get();
         $triggeredCount = 0;
 
         foreach ($currentEvaluations as $curr) {
             $vendorId = $curr->vendor_id;
 
-            // Cari evaluasi periode sebelumnya
-            $prev = VendorEvaluation::where('vendor_id', $vendorId)
-                ->where('month', $prevMonth)
+            $prev = VendorAnnualEvaluation::where('vendor_id', $vendorId)
                 ->where('year', $prevYear)
                 ->first();
 
-            if (!$prev || $prev->total_score <= 0 || $curr->total_score <= 0) {
+            if (!$prev || $prev->final_score <= 0 || $curr->final_score <= 0) {
                 continue;
             }
 
-            // Hitung persentase penurunan skor
-            $dropPercent = (($prev->total_score - $curr->total_score) / $prev->total_score) * 100;
+            $dropPercent = (($prev->final_score - $curr->final_score) / $prev->final_score) * 100;
 
             if ($dropPercent >= 20.0) {
-                // Cari aplikasi approved vendor terkini
                 $approvedApp = VendorApplication::where('user_id', $vendorId)
                     ->where('status', VendorApplication::STATUS_APPROVED)
                     ->latest('approved_at')
@@ -85,13 +70,12 @@ class CheckEvaluasiDropCommand extends Command
                     continue;
                 }
 
-                // Guard: Jangan picu jika sudah ada rekualifikasi aktif
                 if ($requalificationService->getActiveRequalification($vendorId)) {
                     continue;
                 }
 
                 $dropFormatted = number_format($dropPercent, 1);
-                $note = "Penurunan performa skor bulanan sebesar {$dropFormatted}% (dari {$prev->total_score} ke {$curr->total_score})";
+                $note = "Penurunan performa skor tahunan sebesar {$dropFormatted}% (dari {$prev->final_score} ke {$curr->final_score})";
 
                 $newDraft = $requalificationService->createRequalificationDraft(
                     $approvedApp,

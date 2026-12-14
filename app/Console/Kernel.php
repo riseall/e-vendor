@@ -33,10 +33,10 @@ class Kernel extends ConsoleKernel
         // 6. Reminder rekualifikasi ke vendor (H-30, H-14, H-7, H-3)
         $schedule->command('vendor-applications:remind-rekualifikasi')->dailyAt('08:00');
 
-        // 7. Tarik data PO receipt QAD bulan lalu & hitung skor bulanan (Setiap tgl 5 pukul 01:00 WIB)
+        // 7. Tarik data evaluasi tahunan QAD dari SyncMaster API (Setiap tgl 5 pukul 01:00 WIB)
         $schedule->command('evaluasi:pull-qad-data')->cron('0 1 5 * *');
 
-        // 8. Cek penurunan skor evaluasi >= 20% untuk trigger rekualifikasi (Setiap tgl 5 pukul 02:00 WIB)
+        // 8. Cek penurunan skor evaluasi tahunan >= 20% untuk trigger rekualifikasi (Setiap tgl 5 pukul 02:00 WIB)
         $schedule->command('evaluasi:check-drop-score')->cron('0 2 5 * *');
 
         // 9. Generate evaluasi tahunan final per vendor (1 Februari 01:00 WIB)

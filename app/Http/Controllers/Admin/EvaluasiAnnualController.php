@@ -11,7 +11,7 @@ use App\Models\EvaluationSetting;
 use App\Models\User;
 use App\Models\VendorAnnualEvaluation;
 use App\Models\VendorApplication;
-use App\Models\VendorEvaluation;
+use App\Services\QadEvaluationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Log;
@@ -21,6 +21,7 @@ class EvaluasiAnnualController extends Controller
 {
     /**
      * Hitung / kalkulasi evaluasi tahunan untuk tahun tertentu (Reusable untuk Controller & Artisan Command)
+     * Menarik skor Delivery/Quality/Quantity langsung dari SyncMaster API dan menggabungkannya dengan skor manual QA.
      *
      * @param int $year
      * @return array
@@ -28,84 +29,67 @@ class EvaluasiAnnualController extends Controller
     public static function computeAnnualForYear(int $year): array
     {
         $settings = EvaluationSetting::getSettings();
+        $qadService = app(QadEvaluationService::class);
 
-        // Ambil vendor id yang memiliki data evaluasi bulanan di tahun tersebut
-        $vendorIds = VendorEvaluation::where('year', $year)
-            ->pluck('vendor_id')
-            ->unique();
+        $approvedVendorIds = VendorApplication::where('status', VendorApplication::STATUS_APPROVED)
+            ->pluck('user_id');
+        $existingAnnualIds = VendorAnnualEvaluation::where('year', $year)
+            ->pluck('vendor_id');
+
+        $vendorIds = $approvedVendorIds->merge($existingAnnualIds)->unique()->values();
 
         if ($vendorIds->isEmpty()) {
             return [
                 'success' => false,
                 'count'   => 0,
-                'message' => "Belum ada data evaluasi bulanan untuk tahun $year.",
+                'message' => "Belum ada vendor approved untuk tahun $year.",
             ];
         }
 
         $processedCount = 0;
 
         foreach ($vendorIds as $vendorId) {
-            $monthlyEvals = VendorEvaluation::where('vendor_id', $vendorId)
-                ->where('year', $year)
-                ->get();
-
-            if ($monthlyEvals->isEmpty()) {
-                continue;
-            }
-
-            $avgDelivery = $monthlyEvals->avg('delivery_score');
-            $avgQuality  = $monthlyEvals->avg('quality_score');
-            $avgQuantity = $monthlyEvals->avg('quantity_score');
-            $avgComplain = $monthlyEvals->avg('complain_score');
-            $avgIncoming = $monthlyEvals->avg('incoming_material_score');
-            $avgSafety   = $monthlyEvals->avg('safety_environment_score');
-
-            // Kalkulasi final score (penjumlahan rata-rata 6 aspek; bobot adalah nilai maksimal tiap aspek)
-            $finalScore = $avgDelivery
-                + $avgQuality
-                + $avgQuantity
-                + $avgComplain
-                + $avgIncoming
-                + $avgSafety;
-
-            $finalScore = round($finalScore, 2);
-            $category = $settings->classifyScore($finalScore);
-
             $annual = VendorAnnualEvaluation::firstOrNew([
                 'vendor_id' => $vendorId,
                 'year'      => $year,
             ]);
 
-            $annual->delivery_score_avg = round($avgDelivery, 2);
-            $annual->quality_score_avg = round($avgQuality, 2);
-            $annual->quantity_score_avg = round($avgQuantity, 2);
-            $annual->complain_score_avg = round($avgComplain, 2);
-            $annual->incoming_material_score_avg = round($avgIncoming, 2);
-            $annual->safety_environment_score_avg = round($avgSafety, 2);
-            $annual->final_score = $finalScore;
-            $annual->category = $category;
+            $qadCode = $qadService->resolveQadSupplierCode((int) $vendorId);
+            $qadSynced = false;
 
-            // Deteksi Alert 1: Penurunan Skor >= 20% dari tahun sebelumnya
-            $prevYearAnnual = VendorAnnualEvaluation::where('vendor_id', $vendorId)
-                ->where('year', $year - 1)
-                ->first();
-
-            if ($prevYearAnnual && $prevYearAnnual->final_score > 0) {
-                $dropPercent = (($prevYearAnnual->final_score - $finalScore) / $prevYearAnnual->final_score) * 100;
-                $annual->has_score_drop_alert = ($dropPercent >= 20.0);
-            } else {
-                $annual->has_score_drop_alert = false;
+            if ($qadCode) {
+                try {
+                    $scores = $qadService->fetchQadScores((int) $vendorId, $year, $settings);
+                    $annual->delivery_score_avg = $scores['delivery_score'];
+                    $annual->quality_score_avg  = $scores['quality_score'];
+                    $annual->quantity_score_avg = $scores['quantity_score'];
+                    $qadSynced = true;
+                } catch (\Throwable $e) {
+                    Log::warning("Gagal sinkron API QAD saat generate tahunan vendor ID {$vendorId}: " . $e->getMessage());
+                }
             }
 
-            // Deteksi Alert 2: 2 Tahun Berturut-turut KURANG
-            if ($category === 'KURANG' && $prevYearAnnual && $prevYearAnnual->category === 'KURANG') {
-                $annual->has_consecutive_low_alert = true;
-            } else {
-                $annual->has_consecutive_low_alert = false;
+            // Skip membuat baris baru 0 semua untuk vendor tanpa kode QAD dan tanpa nilai manual yang pernah diimport
+            if (!$annual->exists && !$qadSynced) {
+                continue;
             }
 
-            $annual->save();
+            if (!$annual->exists) {
+                $annual->complain_score_avg = 0;
+                $annual->incoming_material_score_avg = 0;
+                $annual->safety_environment_score_avg = 0;
+            }
+
+            $annual->calculateFinalAndCategory($settings)->save();
             $processedCount++;
+        }
+
+        if ($processedCount === 0) {
+            return [
+                'success' => false,
+                'count'   => 0,
+                'message' => "Tidak ada data evaluasi tahunan yang dapat digenerate untuk tahun $year (pastikan QAD Supplier Code tersedia atau nilai manual sudah diunggah).",
+            ];
         }
 
         return [
@@ -129,7 +113,7 @@ class EvaluasiAnnualController extends Controller
 
         // Kirim email notifikasi ke Manager Pengadaan bahwa evaluasi tahunan siap diverifikasi
         try {
-            $managers = User::permission('evaluasi-verify-manager')
+            $managers = User::permission('notify-evaluasi-manager')
                 ->where('is_active', true)
                 ->whereNotNull('email')
                 ->get();
@@ -142,8 +126,90 @@ class EvaluasiAnnualController extends Controller
             Log::error("Gagal mengirim email notifikasi verifikasi evaluasi tahunan ke Manager: " . $e->getMessage());
         }
 
-        return redirect()->route('admin.evaluasi.index', ['year' => $year, 'tab' => 'annual'])
+        return redirect()->route('admin.evaluasi.index', ['year' => $year])
             ->with('success', $result['message']);
+    }
+
+    /**
+     * Halaman Khusus Approval Evaluasi Tahunan untuk Manager & GM
+     */
+    public function approvalIndex(Request $request)
+    {
+        $year = (int) $request->get('year', date('Y'));
+        $statusFilter = (string) $request->get('status', 'all');
+        if (!in_array($statusFilter, ['all', 'draft', 'verified_manager', 'approved'], true)) {
+            $statusFilter = 'all';
+        }
+
+        $allYearEvaluations = VendorAnnualEvaluation::with(['vendor', 'approver', 'managerApprover', 'gmApprover'])
+            ->where('year', $year)
+            ->get();
+
+        $totalEvaluations = $allYearEvaluations->count();
+        $pendingManagerCount = $allYearEvaluations->filter(function ($item) {
+            return $item->isDraft();
+        })->count();
+        $pendingGmCount = $allYearEvaluations->filter(function ($item) {
+            return $item->isVerifiedManager();
+        })->count();
+        $approvedCount = $allYearEvaluations->filter(function ($item) {
+            return $item->isApproved();
+        })->count();
+
+        $annualEvaluations = $allYearEvaluations;
+        if ($statusFilter === 'draft') {
+            $annualEvaluations = $allYearEvaluations->filter(function ($item) {
+                return $item->isDraft();
+            })->values();
+        } elseif ($statusFilter === 'verified_manager') {
+            $annualEvaluations = $allYearEvaluations->filter(function ($item) {
+                return $item->isVerifiedManager();
+            })->values();
+        } elseif ($statusFilter === 'approved') {
+            $annualEvaluations = $allYearEvaluations->filter(function ($item) {
+                return $item->isApproved();
+            })->values();
+        }
+
+        $vendorCodes = $this->resolveVendorCodes($annualEvaluations->pluck('vendor_id')->unique()->filter()->values());
+        $settings = EvaluationSetting::getSettings();
+
+        return view('admin.evaluasi.approval', compact(
+            'year',
+            'statusFilter',
+            'annualEvaluations',
+            'vendorCodes',
+            'settings',
+            'totalEvaluations',
+            'pendingManagerCount',
+            'pendingGmCount',
+            'approvedCount'
+        ));
+    }
+
+    /**
+     * Resolve map vendor_id => qad_supplier_code dari VendorApplication.
+     */
+    protected function resolveVendorCodes($vendorIds): array
+    {
+        if (empty($vendorIds) || (is_object($vendorIds) && $vendorIds->isEmpty())) {
+            return [];
+        }
+
+        $apps = VendorApplication::whereIn('user_id', $vendorIds)
+            ->where('status', VendorApplication::STATUS_APPROVED)
+            ->with('general')
+            ->latest('approved_at')
+            ->get();
+
+        $codes = [];
+        foreach ($apps as $app) {
+            if (!isset($codes[$app->user_id])) {
+                $codes[$app->user_id] = $app->qad_supplier_code ?: optional($app->general)->qad_supplier_code;
+            }
+        }
+
+        return $codes;
     }
 
     /**
@@ -152,6 +218,11 @@ class EvaluasiAnnualController extends Controller
     public function verifyManager(Request $request, $id)
     {
         $annual = VendorAnnualEvaluation::with('vendor')->findOrFail($id);
+        $vendorName = optional($annual->vendor)->name ?: 'Vendor';
+
+        if (!$annual->isDraft()) {
+            return redirect()->back()->with('warning', "Evaluasi Tahunan Vendor {$vendorName} sudah diverifikasi atau disahkan sebelumnya.");
+        }
 
         $annual->status = VendorAnnualEvaluation::STATUS_VERIFIED_MANAGER;
         $annual->manager_approved_by = Auth::id();
@@ -159,11 +230,9 @@ class EvaluasiAnnualController extends Controller
         $annual->manager_notes = $request->input('notes', $annual->manager_notes);
         $annual->save();
 
-        $vendorName = optional($annual->vendor)->name ?: 'Vendor';
-
         // Kirim email notifikasi ke GM Pengadaan bahwa evaluasi tahunan siap disahkan
         try {
-            $gms = User::permission('evaluasi-approve-gm')
+            $gms = User::permission('notify-evaluasi-gm')
                 ->where('is_active', true)
                 ->whereNotNull('email')
                 ->get();
@@ -186,6 +255,15 @@ class EvaluasiAnnualController extends Controller
     public function approveGm(Request $request, $id)
     {
         $annual = VendorAnnualEvaluation::with('vendor')->findOrFail($id);
+        $vendorName = optional($annual->vendor)->name ?: 'Vendor';
+
+        if ($annual->isApproved()) {
+            return redirect()->back()->with('warning', "Evaluasi Tahunan Vendor {$vendorName} sudah disahkan sebelumnya.");
+        }
+
+        if (!$annual->isVerifiedManager()) {
+            return redirect()->back()->with('error', "Evaluasi Tahunan Vendor {$vendorName} belum diverifikasi oleh Manager Pengadaan.");
+        }
 
         $annual->status = VendorAnnualEvaluation::STATUS_APPROVED;
         $annual->gm_approved_by = Auth::id();
@@ -197,8 +275,6 @@ class EvaluasiAnnualController extends Controller
         $annual->approved_at = now();
         $annual->notes = $request->input('notes', $annual->notes);
         $annual->save();
-
-        $vendorName = optional($annual->vendor)->name ?: 'Vendor';
 
         // 1. Kirim laporan evaluasi otomatis ke vendor via Email
         try {
@@ -245,6 +321,9 @@ class EvaluasiAnnualController extends Controller
      */
     public function triggerAction(Request $request, $id)
     {
+        $user = Auth::user();
+        abort_unless($user && ($user->can('evaluasi-create') || $user->can('evaluasi-verify-manager') || $user->can('rekualifikasi-initiate')), 403);
+
         $annual = VendorAnnualEvaluation::findOrFail($id);
         $action = $request->input('action_type'); // rekualifikasi, terminated, suspended, qualified_with_notes
 

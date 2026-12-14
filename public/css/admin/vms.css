@@ -954,6 +954,24 @@ div.dataTables_wrapper div.dataTables_length select {
     transform: translateY(-1px);
 }
 
+/* Compact Table / Inline Action Buttons (.btn.btn-xs) */
+.btn.btn-xs:not(.btn-icon) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    padding: 0.32rem 0.7rem;
+    font-size: 0.76rem;
+    line-height: 1.3;
+    border-radius: 6px;
+    white-space: nowrap;
+}
+
+.btn.btn-xs:not(.btn-icon) i {
+    font-size: 0.75rem;
+    padding-right: 0;
+}
+
 .vnd-btn-filter:hover i,
 .vnd-btn-filter:hover svg,
 .vnd-btn-filter:hover [class*="flaticon-"],

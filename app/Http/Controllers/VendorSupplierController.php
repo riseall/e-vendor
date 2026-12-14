@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Currency;
 use App\Models\VendorAnnualEvaluation;
 use App\Models\VendorApplication;
-use App\Models\VendorEvaluation;
 use Illuminate\Http\Request;
 
 class VendorSupplierController extends Controller
@@ -104,18 +103,13 @@ class VendorSupplierController extends Controller
 
         $general = $app->general;
 
-        // Ambil riwayat evaluasi tahunan & bulanan untuk vendor ini
+        // Ambil riwayat evaluasi tahunan untuk vendor ini
         $annualEvaluations = VendorAnnualEvaluation::where('vendor_id', $app->user_id)
             ->orderByDesc('year')
             ->get();
 
-        $monthlyEvaluations = VendorEvaluation::where('vendor_id', $app->user_id)
-            ->orderByDesc('year')
-            ->orderByDesc('month')
-            ->get();
-
         $evaluationSettings = \App\Models\EvaluationSetting::getSettings();
 
-        return view('admin.supplier.show', compact('app', 'general', 'annualEvaluations', 'monthlyEvaluations', 'evaluationSettings'));
+        return view('admin.supplier.show', compact('app', 'general', 'annualEvaluations', 'evaluationSettings'));
     }
 }

@@ -65,6 +65,7 @@ class PermissionSeeder extends Seeder
             'evaluasi-approve',
             'evaluasi-verify-manager',
             'evaluasi-approve-gm',
+            'evaluasi-approval-list',
             'evaluasi-settings',
 
             // Supplier Terekomendasi
@@ -77,6 +78,8 @@ class PermissionSeeder extends Seeder
             'notify-procurement-manager',
             'notify-qa-risk-assessment',
             'notify-qa-audit',
+            'notify-evaluasi-manager',
+            'notify-evaluasi-gm',
             'notify-evaluasi-alert',
         ];
 
@@ -149,14 +152,10 @@ class PermissionSeeder extends Seeder
             $procurement->syncPermissions([
                 'verifikasi-list',
                 'verifikasi-detail',
-                'verifikasi-verify-manager',
                 'rekualifikasi-list',
                 'rekualifikasi-initiate',
                 'evaluasi-list',
                 'evaluasi-create',
-                'evaluasi-approve',
-                'evaluasi-verify-manager',
-                'evaluasi-approve-gm',
                 'supplier-list',
                 'supplier-edit-qad',
                 'supplier-detail',
@@ -173,11 +172,13 @@ class PermissionSeeder extends Seeder
                 'verifikasi-verify-manager',
                 'evaluasi-list',
                 'evaluasi-verify-manager',
+                'evaluasi-approval-list',
                 'supplier-list',
                 'supplier-detail',
                 'rekualifikasi-list',
                 'rekualifikasi-initiate',
-                'notify-procurement-verification',
+                'notify-procurement-manager',
+                'notify-evaluasi-manager',
                 'notify-evaluasi-alert',
             ]);
         }
@@ -189,9 +190,11 @@ class PermissionSeeder extends Seeder
                 'verifikasi-detail',
                 'evaluasi-list',
                 'evaluasi-approve-gm',
+                'evaluasi-approval-list',
                 'supplier-list',
                 'supplier-detail',
                 'rekualifikasi-list',
+                'notify-evaluasi-gm',
             ]);
         }
     }

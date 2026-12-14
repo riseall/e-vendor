@@ -96,7 +96,7 @@
                     </tr>
                     <tr>
                         <td align="center" style="padding:4px 0 32px;">
-                            <a href="{{ route('admin.evaluasi.index', ['year' => $annual->year, 'tab' => 'annual']) }}"
+                            <a href="{{ route('admin.evaluasi.approval.index', ['year' => $annual->year]) }}"
                                 style="display:inline-block; background:#15803d; color:#ffffff; text-decoration:none; font-size:13px; font-weight:700; line-height:18px; padding:12px 24px; border-radius:6px; box-shadow:0 2px 4px rgba(0,0,0,0.1);">
                                 Buka & Sahkan Evaluasi Vendor
                             </a>

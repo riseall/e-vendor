@@ -15,22 +15,13 @@
                 @csrf
                 <div class="modal-body p-6">
                     <div class="row mb-4">
-                        <div class="col-6">
+                        <div class="col-12">
                             <label class="font-weight-bold text-dark mb-1 font-size-sm">Tahun Evaluasi</label>
                             <select name="year" class="form-control selectpicker font-weight-bold" required>
                                 @for ($y = date('Y'); $y >= 2024; $y--)
                                     <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>Tahun
                                         {{ $y }}</option>
                                 @endfor
-                            </select>
-                        </div>
-                        <div class="col-6">
-                            <label class="font-weight-bold text-dark mb-1 font-size-sm">Bulan Evaluasi</label>
-                            <select name="month" class="form-control selectpicker font-weight-bold" required>
-                                @foreach ($months as $num => $name)
-                                    <option value="{{ $num }}" {{ $month == $num ? 'selected' : '' }}>
-                                        {{ $name }}</option>
-                                @endforeach
                             </select>
                         </div>
                     </div>

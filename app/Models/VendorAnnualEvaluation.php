@@ -90,4 +90,46 @@ class VendorAnnualEvaluation extends Model
     {
         return $this->status === self::STATUS_APPROVED;
     }
+
+    /**
+     * Hitung final_score, category, dan flag alert penurunan skor / 2 tahun KURANG.
+     */
+    public function calculateFinalAndCategory(?EvaluationSetting $settings = null): self
+    {
+        if (!$settings) {
+            $settings = EvaluationSetting::getSettings();
+        }
+
+        $finalScore = (float) $this->delivery_score_avg
+            + (float) $this->quality_score_avg
+            + (float) $this->quantity_score_avg
+            + (float) $this->complain_score_avg
+            + (float) $this->incoming_material_score_avg
+            + (float) $this->safety_environment_score_avg;
+
+        $this->final_score = round($finalScore, 2);
+        $this->category = $settings->classifyScore($this->final_score);
+
+        if (empty($this->status)) {
+            $this->status = self::STATUS_DRAFT;
+        }
+        if (empty($this->decision_status)) {
+            $this->decision_status = 'none';
+        }
+
+        $prevYearAnnual = self::where('vendor_id', $this->vendor_id)
+            ->where('year', (int) $this->year - 1)
+            ->first();
+
+        if ($prevYearAnnual && $prevYearAnnual->final_score > 0) {
+            $dropPercent = (($prevYearAnnual->final_score - $this->final_score) / $prevYearAnnual->final_score) * 100;
+            $this->has_score_drop_alert = ($dropPercent >= 20.0);
+        } else {
+            $this->has_score_drop_alert = false;
+        }
+
+        $this->has_consecutive_low_alert = ($this->category === 'KURANG' && $prevYearAnnual && $prevYearAnnual->category === 'KURANG');
+
+        return $this;
+    }
 }

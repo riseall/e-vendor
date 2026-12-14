@@ -266,22 +266,18 @@ Route::group(
                 Route::delete('/questionnaire-form/{form}/questions/{question}', [QuestionnaireFormController::class, 'destroyQuestion'])->name('questionnaire-form.questions.destroy')->middleware('can:questionnaire-edit');
             });
 
-            // Evaluasi Vendor (Admin)
+            // Evaluasi Vendor (Admin - Tahunan)
             Route::prefix('evaluasi-vendor')->name('admin.evaluasi.')->middleware('can:evaluasi-list')->group(function () {
-                // Dashboard & Evaluasi Bulanan
+                // Dashboard & Sync QAD Tahunan
                 Route::get('/', [EvaluasiVendorController::class, 'index'])->name('index');
-                Route::get('/fetch-qad', [EvaluasiVendorController::class, 'fetchQadData'])->name('fetch-qad');
-                Route::post('/monthly', [EvaluasiVendorController::class, 'storeMonthly'])->name('store-monthly')->middleware('can:evaluasi-create');
-                Route::post('/batch-monthly', [EvaluasiVendorController::class, 'storeBatchMonthly'])->name('store-batch-monthly')->middleware('can:evaluasi-create');
+                Route::post('/fetch-qad', [EvaluasiVendorController::class, 'fetchQadData'])->name('fetch-qad')->middleware('can:evaluasi-create');
 
                 // Import & Template Excel QA
                 Route::get('/download-template-qa', [EvaluasiImportController::class, 'downloadTemplateQa'])->name('download-template-qa');
                 Route::post('/import-qa', [EvaluasiImportController::class, 'importQaExcel'])->name('import-qa')->middleware('can:evaluasi-create');
 
-                // Evaluasi Tahunan & 2-Tier Approval (Manager -> GM Pengadaan)
+                // Evaluasi Tahunan & Tindakan Alert
                 Route::post('/annual/generate', [EvaluasiAnnualController::class, 'generateAnnual'])->name('annual.generate')->middleware('can:evaluasi-create');
-                Route::post('/annual/{id}/verify-manager', [EvaluasiAnnualController::class, 'verifyManager'])->name('annual.verify-manager')->middleware('can:evaluasi-verify-manager');
-                Route::post('/annual/{id}/approve-gm', [EvaluasiAnnualController::class, 'approveGm'])->name('annual.approve-gm')->middleware('can:evaluasi-approve-gm');
                 Route::post('/annual/{id}/approve', [EvaluasiAnnualController::class, 'approveAnnual'])->name('annual.approve')->middleware('can:evaluasi-approve');
                 Route::post('/annual/{id}/trigger-action', [EvaluasiAnnualController::class, 'triggerAction'])->name('annual.trigger-action');
 
@@ -289,6 +285,17 @@ Route::group(
                 Route::get('/settings', [EvaluasiSettingController::class, 'settings'])->name('settings')->middleware('can:evaluasi-settings');
                 Route::post('/settings', [EvaluasiSettingController::class, 'updateSettings'])->name('settings.update')->middleware('can:evaluasi-settings');
             });
+
+            // Approval Evaluasi Vendor (Manager & GM)
+            Route::prefix('approval-evaluasi')->name('admin.evaluasi.approval.')->middleware('can:evaluasi-approval-list')->group(function () {
+                Route::get('/', [EvaluasiAnnualController::class, 'approvalIndex'])->name('index');
+            });
+            Route::post('/evaluasi-vendor/annual/{id}/verify-manager', [EvaluasiAnnualController::class, 'verifyManager'])
+                ->name('admin.evaluasi.annual.verify-manager')
+                ->middleware('can:evaluasi-verify-manager');
+            Route::post('/evaluasi-vendor/annual/{id}/approve-gm', [EvaluasiAnnualController::class, 'approveGm'])
+                ->name('admin.evaluasi.annual.approve-gm')
+                ->middleware('can:evaluasi-approve-gm');
 
             // Evaluasi Vendor (Vendor Dashboard)
             Route::get('/vendor/evaluasi-kinerja', [VendorEvaluasiDashboardController::class, 'index'])->name('vendor.evaluasi.index');

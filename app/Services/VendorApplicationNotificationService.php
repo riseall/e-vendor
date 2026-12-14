@@ -320,7 +320,6 @@ class VendorApplicationNotificationService
     private function procurementManagerEmails(): array
     {
         return collect($this->permissionEmails('notify-procurement-manager'))
-            ->merge($this->permissionEmails('verifikasi-verify-manager'))
             ->merge(config('mail.procurement_manager_recipients', []))
             ->filter()
             ->unique()

@@ -8,7 +8,6 @@ use App\Models\VendorAnnualEvaluation;
 use App\Models\VendorApplication;
 use App\Models\VendorAppSpecBaku;
 use App\Models\VendorAudit;
-use App\Models\VendorEvaluation;
 use App\Models\VendorQualification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;

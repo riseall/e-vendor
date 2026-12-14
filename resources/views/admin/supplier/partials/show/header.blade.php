@@ -135,7 +135,7 @@
                         @endif
                     </div>
                     <div class="font-size-xs text-muted mt-1">
-                        {{ $latestAnnualScore ? 'Skor ' . $latestAnnualScore : $monthlyEvaluations->count() . ' Bulan Data' }}
+                        {{ $latestAnnualScore ? 'Skor ' . $latestAnnualScore : 'Belum Ada Data' }}
                     </div>
                 </div>
 
