@@ -205,7 +205,7 @@
                             cancelButton: 'btn btn-secondary font-weight-bold'
                         }
                     }).then(function(result) {
-                        if (result.isConfirmed) {
+                        if (result.value || result.isConfirmed) {
                             form.submit();
                         }
                     });
