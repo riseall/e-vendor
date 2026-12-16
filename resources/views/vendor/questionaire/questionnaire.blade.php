@@ -91,6 +91,12 @@
                 border-color: #cbd5e1;
                 box-shadow: 0 3px 8px rgba(0, 0, 0, 0.03);
             }
+
+            .vnd-question-block.is-invalid-block {
+                border-color: #f64e60;
+                border-left-color: #f64e60;
+                background: #fff5f8;
+            }
         </style>
     @endpush
 
@@ -144,6 +150,20 @@
                         <ul class="mb-0 pl-5">
                             @foreach ($audit->questionnaire_revision_notes as $note)
                                 <li>{{ $note }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="alert alert-custom alert-light-danger mb-6" role="alert">
+                    <div class="alert-icon"><i class="flaticon-warning text-danger"></i></div>
+                    <div class="alert-text">
+                        <div class="font-weight-bold mb-1">{{ __('validation_failed') }}</div>
+                        <ul class="mb-0 pl-5">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
                             @endforeach
                         </ul>
                     </div>
@@ -211,12 +231,13 @@
 
                             @foreach ($sectionQuestions as $q)
                                 @php
-                                    $val = $payload[$q->id] ?? null;
+                                    $val = old("answers.{$q->id}", $payload[$q->id] ?? null);
                                     $inputName = "answers[{$q->id}]";
                                     $inputLabel = "<span class=\"font-weight-bolder font-size-h6 text-dark\">{$loop->iteration}. {$q->question}</span>";
                                 @endphp
 
-                                <div class="vnd-question-block">
+                                <div class="vnd-question-block {{ $errors->has("answers.{$q->id}") ? 'is-invalid-block' : '' }}"
+                                    data-question-required="{{ $q->is_required ? '1' : '0' }}">
                                     @if ($q->answer_type === VendorAuditQuestionTemplate::TYPE_YES_NO)
                                         <x-vendor-radio :name="$inputName" :label="$inputLabel" :options="[
                                             ['value' => 'yes', 'label' => __('yes')],
@@ -343,22 +364,79 @@
                 }
             }
 
-            $('#btn-next').on('click', function() {
-                var activeStep = $('.wizard-content[data-step="' + currentStep + '"]');
-                var isValid = true;
-                var invalid = activeStep[0].querySelector(':invalid');
+            function findFirstInvalidField($container) {
+                var invalidEl = null;
+                $container.find('.vnd-question-block').removeClass('is-invalid-block');
 
-                if (invalid) {
-                    invalid.reportValidity();
-                    isValid = false;
+                $container.find('.vnd-question-block[data-question-required="1"]').each(function() {
+                    var $block = $(this);
+                    var blockInvalidEl = null;
+                    var $radios = $block.find('input[type="radio"]');
+                    if ($radios.length) {
+                        if ($radios.filter(':checked').length === 0) {
+                            blockInvalidEl = $radios.first()[0];
+                        }
+                    } else {
+                        var $file = $block.find('input[type="file"]');
+                        if ($file.length) {
+                            var hasNewFile = $file[0].files && $file[0].files.length > 0;
+                            var hasSavedFile = $block.find('input[type="hidden"][name^="existing_"]').filter(function() {
+                                return String($(this).val() || '').trim() !== '';
+                            }).length > 0 || $block.find('.existing-file-indicator').length > 0;
+                            if (!hasNewFile && !hasSavedFile) {
+                                blockInvalidEl = $file[0];
+                            }
+                        } else {
+                            var $input = $block.find('textarea, select, input').not('[type="hidden"]').first();
+                            if ($input.length && String($input.val() || '').trim() === '') {
+                                blockInvalidEl = $input[0];
+                            }
+                        }
+                    }
+
+                    if (blockInvalidEl) {
+                        $block.addClass('is-invalid-block');
+                        if (!invalidEl) {
+                            invalidEl = blockInvalidEl;
+                        }
+                    }
+                });
+
+                if (!invalidEl && $container[0]) {
+                    invalidEl = $container[0].querySelector(':invalid');
+                    if (invalidEl) {
+                        $(invalidEl).closest('.vnd-question-block').addClass('is-invalid-block');
+                    }
                 }
 
-                if (!isValid) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: @json(__('warning')),
-                        text: @json(__('complete_all_required_questions'))
-                    });
+                return invalidEl;
+            }
+
+            $(document).on('input change', '.vnd-question-block input, .vnd-question-block textarea, .vnd-question-block select', function() {
+                $(this).closest('.vnd-question-block').removeClass('is-invalid-block');
+            });
+
+            function showRequiredAlert(invalidEl) {
+                if (invalidEl) {
+                    var $block = $(invalidEl).closest('.vnd-question-block');
+                    if ($block.length) {
+                        $('html, body').animate({ scrollTop: $block.offset().top - 100 }, 300);
+                    }
+                    try { invalidEl.focus(); } catch (err) {}
+                }
+                Swal.fire({
+                    icon: 'warning',
+                    title: @json(__('warning')),
+                    text: @json(__('complete_all_required_questions'))
+                });
+            }
+
+            $('#btn-next').on('click', function() {
+                var activeStep = $('.wizard-content[data-step="' + currentStep + '"]');
+                var invalid = findFirstInvalidField(activeStep);
+
+                if (invalid) {
+                    showRequiredAlert(invalid);
                     return;
                 }
 
@@ -388,20 +466,10 @@
                     updateWizardUI();
                 } else if (targetStep > currentStep) {
                     var activeStep = $('.wizard-content[data-step="' + currentStep + '"]');
-                    var isValid = true;
-                    var invalid = activeStep[0].querySelector(':invalid');
+                    var invalid = findFirstInvalidField(activeStep);
 
                     if (invalid) {
-                        invalid.reportValidity();
-                        isValid = false;
-                    }
-
-                    if (!isValid) {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: @json(__('warning')),
-                            text: @json(__('complete_all_required_questions'))
-                        });
+                        showRequiredAlert(invalid);
                     } else {
                         currentStep = targetStep;
                         updateWizardUI();
@@ -414,6 +482,18 @@
             });
 
             updateWizardUI();
+
+            @if ($errors->any())
+                Swal.fire({
+                    icon: 'error',
+                    title: @json(__('validation_failed')),
+                    html: {!! json_encode(
+                        collect($errors->all())->map(function ($error) {
+                            return '<div class="text-left">' . e($error) . '</div>';
+                        })->implode('')
+                    ) !!}
+                });
+            @endif
 
             /* Flash Notifications via SweetAlert Toast */
             (function() {
@@ -501,6 +581,19 @@
             /* Confirm Submit Questionnaire via SweetAlert */
             $('#au-qform').on('submit', function(e) {
                 e.preventDefault();
+
+                for (var step = 0; step < totalSteps; step++) {
+                    var $stepEl = $('.wizard-content[data-step="' + step + '"]');
+                    var invalid = findFirstInvalidField($stepEl);
+                    if (invalid) {
+                        if (currentStep !== step) {
+                            currentStep = step;
+                            updateWizardUI();
+                        }
+                        showRequiredAlert(invalid);
+                        return;
+                    }
+                }
 
                 Swal.fire({
                     title: @json(__('submit_questionnaire_question')),

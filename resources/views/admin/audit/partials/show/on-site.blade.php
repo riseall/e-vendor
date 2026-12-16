@@ -80,9 +80,10 @@
             </div>
 
             <div class="card-body">
-                @if (in_array($audit->status, [\App\Models\VendorAudit::STATUS_COMPLETED, \App\Models\VendorAudit::STATUS_REJECTED], true) &&
+                @if (in_array($audit->status, [\App\Models\VendorAudit::STATUS_PENDING_MANAGER, \App\Models\VendorAudit::STATUS_COMPLETED, \App\Models\VendorAudit::STATUS_REJECTED], true) &&
                         $audit->audit_result_path)
                     @php
+                        $isPendingManager = $audit->status === \App\Models\VendorAudit::STATUS_PENDING_MANAGER;
                         $cat = $audit->audit_result_category;
                         if ($cat === 'terekomendasi') {
                             $badgeClass = 'badge-light-success text-success';
@@ -98,7 +99,7 @@
                             $catLabel = strtoupper(str_replace('_', ' ', $cat ?? '—'));
                         }
                     @endphp
-                    <div class="verification-panel is-approved p-5">
+                    <div class="verification-panel {{ $isPendingManager ? '' : 'is-approved' }} p-5">
                         <div class="verification-panel-head mb-4 pb-3 border-bottom d-flex justify-content-between align-items-center">
                             <div class="min-w-0">
                                 <div class="panel-head-title font-weight-bolder" style="font-size:1.05rem; color:var(--text-primary);">
@@ -106,7 +107,9 @@
                                 </div>
                             </div>
                             <div>
-                                <span class="verif-status-badge is-approved">FINAL</span>
+                                <span class="verif-status-badge {{ $isPendingManager ? 'is-pending' : 'is-approved' }}">
+                                    {{ $isPendingManager ? 'MENUNGGU MANAGER' : 'FINAL' }}
+                                </span>
                             </div>
                         </div>
                         <div class="verification-panel-body">
@@ -124,12 +127,21 @@
                                     </div>
                                 </div>
                                 <div class="col-md-8 mb-3">
-                                    <div class="text-muted font-weight-bold font-size-xs text-uppercase mb-2" style="letter-spacing: 0.5px;">Keterangan / Catatan</div>
+                                    <div class="text-muted font-weight-bold font-size-xs text-uppercase mb-2" style="letter-spacing: 0.5px;">Keterangan / Catatan QA</div>
                                     <div class="font-weight-bold text-dark" style="font-size: 0.95rem; line-height: 1.6;">
                                         {!! nl2br(e($audit->summary ?? '—')) !!}
                                     </div>
                                 </div>
                             </div>
+                            @if ($audit->managerApprover)
+                                <div class="mt-3 pt-3 border-top font-size-sm">
+                                    <strong>Approval Manager:</strong> {{ $audit->managerApprover->name }}
+                                    &middot; {{ optional($audit->manager_approved_at)->format('d/m/Y H:i') }}
+                                    @if ($audit->manager_note)
+                                        <div class="mt-1"><strong>Catatan Manager:</strong> {!! nl2br(e($audit->manager_note)) !!}</div>
+                                    @endif
+                                </div>
+                            @endif
                         </div>
                     </div>
                 @else

@@ -202,7 +202,21 @@ Route::group(
                 Route::post('/{auditId}/result', [VendorAuditController::class, 'storeResult'])
                     ->name('store-result')
                     ->middleware('can:audit-result');
+
+                // Approval bertingkat Manager (Level 2)
+                Route::post('/{auditId}/manager-approve', [VendorAuditController::class, 'managerApprove'])
+                    ->name('manager.approve')
+                    ->middleware('can:audit-verify-manager');
+                Route::post('/{auditId}/manager-reject', [VendorAuditController::class, 'managerReject'])
+                    ->name('manager.reject')
+                    ->middleware('can:audit-verify-manager');
             });
+
+            // Download / Print Kuesioner Audit (bisa diakses QA & Detail Supplier)
+            Route::get('/qa/audit/{auditId}/questionnaire/download', [VendorAuditController::class, 'downloadQuestionnaire'])
+                ->name('qa.audit.questionnaire.download');
+            Route::get('/qa/audit/{auditId}/questionnaire/print', [VendorAuditController::class, 'printQuestionnaire'])
+                ->name('qa.audit.questionnaire.print');
 
             // Vendor - Audit (Stage 5)
             Route::prefix('vendor/audit')->name('vendor.audit.')->group(function () {

@@ -151,6 +151,7 @@
 
     {{-- Modal Preview Dokumen Terpadu --}}
     <x-document-preview />
+    @include('admin.audit.partials.print-questionnaire-modal')
 
 @endsection
 

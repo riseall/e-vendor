@@ -25,6 +25,7 @@ class VendorAudit extends Model
     const STATUS_SCHEDULE_CONFIRMED      = 'schedule_confirmed';
     const STATUS_IN_PROGRESS             = 'in_progress';
     const STATUS_NEED_REVISION           = 'need_revision';
+    const STATUS_PENDING_MANAGER         = 'pending_manager';
     const STATUS_COMPLETED               = 'completed';
     const STATUS_REJECTED                = 'rejected';
 
@@ -48,6 +49,9 @@ class VendorAudit extends Model
         'preparation_submitted_at',
         'summary',
         'completed_at',
+        'manager_approved_by',
+        'manager_approved_at',
+        'manager_note',
         'audit_result_path',
         'audit_result_category',
         'qa_lead_id',
@@ -66,6 +70,8 @@ class VendorAudit extends Model
         'audit_letter_sent_at' => 'datetime',
         'preparation_submitted_at' => 'datetime',
         'completed_at' => 'datetime',
+        'manager_approved_by' => 'integer',
+        'manager_approved_at' => 'datetime',
     ];
 
     public function application(): BelongsTo
@@ -86,6 +92,11 @@ class VendorAudit extends Model
     public function qaLead(): BelongsTo
     {
         return $this->belongsTo(User::class, 'qa_lead_id');
+    }
+
+    public function managerApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'manager_approved_by');
     }
 
     public function getQaLeadNameAttribute($value)
@@ -122,6 +133,7 @@ class VendorAudit extends Model
             self::STATUS_SCHEDULE_CONFIRMED      => 50,
             self::STATUS_IN_PROGRESS             => 70,
             self::STATUS_NEED_REVISION           => 50,
+            self::STATUS_PENDING_MANAGER         => 90,
             self::STATUS_COMPLETED               => 100,
             self::STATUS_REJECTED                => 100,
         ];

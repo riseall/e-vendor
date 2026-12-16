@@ -88,6 +88,7 @@ class VendorSupplierController extends Controller
             'qualification',
             'audits.questionnaireForm',
             'audits.qaLead',
+            'audits.managerApprover',
             'audits.creator',
             'specBaku',
             'specVaria',

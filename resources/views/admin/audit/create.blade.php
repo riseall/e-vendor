@@ -288,6 +288,20 @@
                     startDate: '+1d'
                 });
             }
+
+            $('form[method="POST"]').on('submit', function() {
+                if (typeof Swal === 'undefined') return;
+                Swal.fire({
+                    title: 'Memproses...',
+                    text: 'Sedang menyimpan jadwal audit.',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false,
+                    didOpen: function() {
+                        Swal.showLoading();
+                    }
+                });
+            });
         });
     </script>
 @endpush

@@ -49,6 +49,7 @@ class PermissionSeeder extends Seeder
             'audit-create',
             'audit-verify',
             'audit-result',
+            'audit-verify-manager',
 
             // Rekualifikasi Vendor
             'rekualifikasi-list',
@@ -121,6 +122,7 @@ class PermissionSeeder extends Seeder
             'audit-create',
             'audit-verify',
             'audit-result',
+            'audit-verify-manager',
             'rekualifikasi-initiate',
             'evaluasi-list',
             'evaluasi-create',
@@ -170,6 +172,8 @@ class PermissionSeeder extends Seeder
                 'verifikasi-list',
                 'verifikasi-detail',
                 'verifikasi-verify-manager',
+                'audit-list',
+                'audit-verify-manager',
                 'evaluasi-list',
                 'evaluasi-verify-manager',
                 'evaluasi-approval-list',

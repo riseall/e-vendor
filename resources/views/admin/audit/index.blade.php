@@ -27,10 +27,13 @@
         <div class="alert alert-custom alert-light-primary fade show mb-6 p-4 d-flex align-items-center justify-content-between flex-wrap"
             role="alert" style="border-radius: 10px; border: 1px solid rgba(0, 93, 182, 0.2);">
             <div class="d-flex align-items-center">
-                <div class="alert-icon mr-3"><i class="flaticon2-hourglass text-primary" style="font-size: 1.5rem;"></i></div>
+                <div class="alert-icon mr-3"><i class="flaticon2-hourglass text-primary" style="font-size: 1.5rem;"></i>
+                </div>
                 <div class="alert-text">
-                    <span class="font-weight-bolder text-dark" style="font-size: 1rem;">Antrean Penjadwalan Audit ({{ $pendingApplications->count() }})</span>
-                    <div class="text-muted font-size-sm">Terdapat vendor yang telah selesai penilaian risiko dan siap dibuatkan jadwal audit.</div>
+                    <span class="font-weight-bolder text-dark" style="font-size: 1rem;">Antrean Penjadwalan Audit
+                        ({{ $pendingApplications->count() }})</span>
+                    <div class="text-muted font-size-sm">Terdapat vendor yang telah selesai penilaian risiko dan siap
+                        dibuatkan jadwal audit.</div>
                 </div>
             </div>
             <div class="mt-2 mt-md-0">
@@ -97,6 +100,7 @@
                         <th>Vendor</th>
                         <th>Tipe Audit</th>
                         <th>Status</th>
+                        <th>Hasil Audit</th>
                         <th>Progress</th>
                         <th>Update</th>
                         <th class="text-right no-sort">Aksi</th>
@@ -131,6 +135,38 @@
                                 </span>
                             </td>
                             <td>
+                                @php
+                                    $cat = $audit->audit_result_category;
+                                    $catBadgeMap = [
+                                        'terekomendasi' => [
+                                            'class' => 'badge-light-success text-success',
+                                            'label' => 'TEREKOMENDASI',
+                                        ],
+                                        'tdk_rekomendasi' => [
+                                            'class' => 'badge-light-danger text-danger',
+                                            'label' => 'TIDAK REKOMENDASI',
+                                        ],
+                                        'on_hold' => [
+                                            'class' => 'badge-light-warning text-warning',
+                                            'label' => 'ON HOLD',
+                                        ],
+                                    ];
+                                    $catBadge = $catBadgeMap[$cat] ?? null;
+                                @endphp
+                                @if ($catBadge)
+                                    <span
+                                        class="badge {{ $catBadge['class'] }} font-weight-bolder">{{ $catBadge['label'] }}</span>
+                                    @if ($audit->managerApprover)
+                                        <div class="font-size-xs text-muted mt-1">
+                                            <i
+                                                class="fas fa-check-double text-success icon-sm mr-1"></i>{{ $audit->managerApprover->name }}
+                                        </div>
+                                    @endif
+                                @else
+                                    <span class="text-muted font-size-xs">—</span>
+                                @endif
+                            </td>
+                            <td>
                                 <div class="vnd-progress">
                                     <div class="vnd-progress-bar" style="width: {{ $progress }}%"></div>
                                     <span class="vnd-progress-text">{{ $progress }}%</span>
@@ -145,9 +181,10 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8">
+                            <td colspan="9">
                                 <div class="vnd-empty">
-                                    <i class="fas fa-search" style="font-size: 2.2rem; color: #b5b5c3; margin-bottom: 12px; display: inline-block;"></i>
+                                    <i class="fas fa-search"
+                                        style="font-size: 2.2rem; color: #b5b5c3; margin-bottom: 12px; display: inline-block;"></i>
                                     <div class="vnd-empty-title">
                                         {{ $status === 'active' ? 'Tidak ada antrean audit aktif' : 'Tidak ada data audit' }}
                                     </div>

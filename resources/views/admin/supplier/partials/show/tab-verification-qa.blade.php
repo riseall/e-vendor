@@ -316,12 +316,43 @@
                                         @endif
                                     </td>
                                 </tr>
+                                @if ($audit->managerApprover)
+                                    <tr>
+                                        <td class="text-muted font-weight-bold">Approval Manager</td>
+                                        <td class="text-dark font-size-xs">
+                                            <strong>{{ $audit->managerApprover->name }}</strong>
+                                            &middot; {{ optional($audit->manager_approved_at)->format('d/m/Y H:i') }}
+                                            @if ($audit->manager_note)
+                                                <div class="p-2 bg-white rounded border mt-1">
+                                                    {{ $audit->manager_note }}</div>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endif
                                 @if ($audit->summary)
                                     <tr>
                                         <td class="text-muted font-weight-bold align-top">Ringkasan Temuan</td>
                                         <td class="text-dark font-size-xs">
                                             <div class="p-2 bg-white rounded border">
                                                 {{ $audit->summary }}
+                                            </div>
+                                        </td>
+                                    </tr>
+                                @endif
+                                @if ($isOnDesk && !empty($audit->questionnaire_payload))
+                                    <tr>
+                                        <td class="text-muted font-weight-bold align-middle">Kuesioner Terisi</td>
+                                        <td>
+                                            <div class="d-flex flex-wrap" style="gap:.4rem;">
+                                                <a href="{{ route('qa.audit.questionnaire.download', $audit->id) }}"
+                                                    class="btn btn-xs btn-light-success font-weight-bold">
+                                                    <i class="fas fa-file-excel mr-1"></i> Download Excel
+                                                </a>
+                                                <button type="button"
+                                                    data-url="{{ route('qa.audit.questionnaire.print', $audit->id) }}"
+                                                    class="btn btn-xs btn-light-primary font-weight-bold js-print-questionnaire-modal">
+                                                    <i class="fas fa-print mr-1"></i> Cetak / PDF
+                                                </button>
                                             </div>
                                         </td>
                                     </tr>
