@@ -18,7 +18,8 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;">
                     <tr>
                         <td align="center" style="padding-bottom:22px;">
-                            <img src="https://app.phapros.co.id/peha_id/gbricon/logo1.png" alt="Phapros" width="190"
+                            <img src="https://affpublik.phapros.co.id/e-vendor/images/logo1.png" alt="Phapros"
+                                width="190"
                                 style="display:block; border:0; outline:none; text-decoration:none; max-width:190px;">
                         </td>
                     </tr>
@@ -43,41 +44,50 @@
                             <table role="presentation" cellpadding="0" cellspacing="0"
                                 style="margin:0 auto; font-size:14px; color:#384150; text-align:left; width:100%; max-width:480px; border:1px solid #e5e7eb; border-radius:6px; background:#f9fafb;">
                                 <tr>
-                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb; width:40%;">Tipe Permohonan</td>
+                                    <td
+                                        style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb; width:40%;">
+                                        Tipe Permohonan</td>
                                     <td style="padding:10px 14px; border-bottom:1px solid #e5e7eb;">
                                         @if ($isRekualifikasi)
                                             <span
                                                 style="display:inline-block; background:#fff7ed; color:#c2410c; border:1px solid #ffedd5; font-weight:700; font-size:12px; padding:2px 8px; border-radius:4px;">Rekualifikasi</span>
                                         @else
                                             <span
-                                                style="display:inline-block; background:#eff6ff; color:#1d4ed8; border:1px solid #dbeafe; font-weight:700; font-size:12px; padding:2px 8px; border-radius:4px;">Vendor Baru</span>
+                                                style="display:inline-block; background:#eff6ff; color:#1d4ed8; border:1px solid #dbeafe; font-weight:700; font-size:12px; padding:2px 8px; border-radius:4px;">Vendor
+                                                Baru</span>
                                         @endif
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Nomor Permohonan</td>
-                                    <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">{{ $applicationNumber }}</td>
+                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Nomor
+                                        Permohonan</td>
+                                    <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">
+                                        {{ $applicationNumber }}</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Nama Perusahaan</td>
+                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Nama
+                                        Perusahaan</td>
                                     <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">
                                         {{ optional($application->general)->nama_perusahaan ?? '-' }}
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Email Vendor</td>
+                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Email
+                                        Vendor</td>
                                     <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">
                                         {{ optional($application->user)->email ?? '-' }}
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">{{ __('email_verified_by_admin') }}</td>
+                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">
+                                        {{ __('email_verified_by_admin') }}</td>
                                     <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">
                                         {{ $verifierName ?: '-' }}
                                     </td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Tanggal Verifikasi Admin</td>
+                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">
+                                        Tanggal Verifikasi Admin</td>
                                     <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">
                                         {{ optional($application->verified_at)->format('d/m/Y H:i') ?? '-' }}
                                     </td>
@@ -111,4 +121,3 @@
 </body>
 
 </html>
-

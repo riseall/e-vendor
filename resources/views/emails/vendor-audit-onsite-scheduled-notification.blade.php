@@ -13,7 +13,8 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;">
                     <tr>
                         <td align="center" style="padding-bottom:22px;">
-                            <img src="https://app.phapros.co.id/peha_id/gbricon/logo1.png" alt="Phapros" width="190"
+                            <img src="https://affpublik.phapros.co.id/e-vendor/images/logo1.png" alt="Phapros"
+                                width="190"
                                 style="display:block; border:0; outline:none; text-decoration:none; max-width:190px;">
                         </td>
                     </tr>
@@ -30,7 +31,7 @@
                             style="font-size:15px; line-height:22px; color:#4b5563; padding-bottom:20px;">
                             {{ __('email_audit_onsite_notice', [
                                 'number' => $applicationNumber,
-                                'company' => optional($application->general)->nama_perusahaan ?? '-'
+                                'company' => optional($application->general)->nama_perusahaan ?? '-',
                             ]) }}
                         </td>
                     </tr>
@@ -45,13 +46,17 @@
                                 </tr>
                                 <tr>
                                     <td style="font-size:12px; color:#6b7280; padding-top:8px; line-height:20px;">
-                                        {{ __('email_audit_date') }}: <strong>{{ \Carbon\Carbon::parse($audit->confirmed_schedule_at)->translatedFormat('d F Y H:i') }} WIB</strong><br />
-                                        {{ __('email_audit_location') }}: <strong>{{ $audit->audit_location }}</strong><br />
-                                        {{ __('email_audit_agenda') }}: <strong>{{ $audit->audit_agenda }}</strong><br />
-                                        @if(!empty($audit->auditor_team))
+                                        {{ __('email_audit_date') }}:
+                                        <strong>{{ \Carbon\Carbon::parse($audit->confirmed_schedule_at)->translatedFormat('d F Y H:i') }}
+                                            WIB</strong><br />
+                                        {{ __('email_audit_location') }}:
+                                        <strong>{{ $audit->audit_location }}</strong><br />
+                                        {{ __('email_audit_agenda') }}:
+                                        <strong>{{ $audit->audit_agenda }}</strong><br />
+                                        @if (!empty($audit->auditor_team))
                                             <br /><strong>{{ __('email_auditor_team') }}:</strong>
                                             <ul style="margin-top:4px; padding-left:20px;">
-                                                @foreach((array)$audit->auditor_team as $member)
+                                                @foreach ((array) $audit->auditor_team as $member)
                                                     <li>{{ $member['name'] ?? '' }} ({{ $member['role'] ?? '' }})</li>
                                                 @endforeach
                                             </ul>

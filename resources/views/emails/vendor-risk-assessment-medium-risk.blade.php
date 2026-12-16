@@ -13,7 +13,8 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;">
                     <tr>
                         <td align="center" style="padding-bottom:22px;">
-                            <img src="https://app.phapros.co.id/peha_id/gbricon/logo1.png" alt="Phapros" width="190"
+                            <img src="https://affpublik.phapros.co.id/e-vendor/images/logo1.png" alt="Phapros"
+                                width="190"
                                 style="display:block; border:0; outline:none; text-decoration:none; max-width:190px;">
                         </td>
                     </tr>
@@ -30,7 +31,7 @@
                             style="font-size:15px; line-height:22px; color:#4b5563; padding-bottom:20px;">
                             {{ __('email_risk_medium_body', [
                                 'number' => $applicationNumber,
-                                'company' => optional($application->general)->nama_perusahaan ?? '-'
+                                'company' => optional($application->general)->nama_perusahaan ?? '-',
                             ]) }}
                         </td>
                     </tr>
@@ -51,10 +52,13 @@
                                 </tr>
                                 <tr>
                                     <td style="font-size:12px; color:#6b7280; padding-top:8px; line-height:20px;">
-                                        {{ __('email_total_score') }}: <strong>{{ $qualification->total_score ?? '-' }}</strong><br />
+                                        {{ __('email_total_score') }}:
+                                        <strong>{{ $qualification->total_score ?? '-' }}</strong><br />
                                         {{ __('email_risk_level') }}: <strong>MEDIUM</strong><br />
-                                        {{ __('email_audit_type') }}: <strong>{{ __('audit_type_on_desk') }}</strong><br />
-                                        {{ __('email_assessment_date') }}: <strong>{{ now()->format('d M Y') }}</strong>
+                                        {{ __('email_audit_type') }}:
+                                        <strong>{{ __('audit_type_on_desk') }}</strong><br />
+                                        {{ __('email_assessment_date') }}:
+                                        <strong>{{ now()->format('d M Y') }}</strong>
                                     </td>
                                 </tr>
                             </table>

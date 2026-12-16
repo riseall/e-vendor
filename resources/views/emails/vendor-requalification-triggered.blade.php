@@ -13,7 +13,8 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
                     <tr>
                         <td align="center" style="padding-bottom:22px;">
-                            <img src="https://app.phapros.co.id/peha_id/gbricon/logo1.png" alt="Phapros" width="190"
+                            <img src="https://affpublik.phapros.co.id/e-vendor/images/logo1.png" alt="Phapros"
+                                width="190"
                                 style="display:block; border:0; outline:none; text-decoration:none; max-width:190px;">
                         </td>
                     </tr>
@@ -36,15 +37,20 @@
                         </td>
                     </tr>
                     <tr>
-                        <td style="font-size:14px; line-height:21px; padding:16px 20px; background:#fff8e6; border-left:4px solid #f59e0b; border-radius:4px;">
+                        <td
+                            style="font-size:14px; line-height:21px; padding:16px 20px; background:#fff8e6; border-left:4px solid #f59e0b; border-radius:4px;">
                             <strong style="color:#92400e;">{{ __('email_requalification_reason_label') }}:</strong>
                             <div style="font-size:15px; font-weight:600; color:#78350f; margin-top:6px;">
                                 {{ $reasonLabel }}
                             </div>
-                            @if (!empty($application->admin_note) && $application->requalification_reason === \App\Models\VendorApplication::REASON_QA_TRIGGER)
+                            @if (
+                                !empty($application->admin_note) &&
+                                    $application->requalification_reason === \App\Models\VendorApplication::REASON_QA_TRIGGER)
                                 <div style="margin-top:12px; padding-top:12px; border-top:1px dashed #fcd34d;">
-                                    <strong style="color:#92400e; font-size:13px;">{{ __('email_requalification_additional_notes') }}:</strong>
-                                    <div style="font-size:14px; color:#451a03; margin-top:4px; line-height:20px; font-style:italic;">
+                                    <strong
+                                        style="color:#92400e; font-size:13px;">{{ __('email_requalification_additional_notes') }}:</strong>
+                                    <div
+                                        style="font-size:14px; color:#451a03; margin-top:4px; line-height:20px; font-style:italic;">
                                         &ldquo;{{ $application->admin_note }}&rdquo;
                                     </div>
                                 </div>
@@ -65,7 +71,8 @@
                         </td>
                     </tr>
                     <tr>
-                        <td align="center" style="font-size:12px; color:#6b7280; border-top:1px solid #e5e7eb; padding-top:18px;">
+                        <td align="center"
+                            style="font-size:12px; color:#6b7280; border-top:1px solid #e5e7eb; padding-top:18px;">
                             {{ __('email_do_not_reply') }}
                         </td>
                     </tr>

@@ -13,7 +13,8 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;">
                     <tr>
                         <td align="center" style="padding-bottom:22px;">
-                            <img src="https://app.phapros.co.id/peha_id/gbricon/logo1.png" alt="Phapros" width="190"
+                            <img src="https://affpublik.phapros.co.id/e-vendor/images/logo1.png" alt="Phapros"
+                                width="190"
                                 style="display:block; border:0; outline:none; text-decoration:none; max-width:190px;">
                         </td>
                     </tr>
@@ -28,9 +29,11 @@
                         </td>
                     </tr>
                     <tr>
-                        <td align="center" style="font-size:14px; line-height:22px; color:#4b5563; padding:0 12px 20px;">
+                        <td align="center"
+                            style="font-size:14px; line-height:22px; color:#4b5563; padding:0 12px 20px;">
                             Yth. <strong>Manager Pengadaan</strong>,<br>
-                            Kalkulasi evaluasi tahunan untuk <strong>Tahun {{ $year }}</strong> telah berhasil digenerate dan siap untuk diverifikasi.
+                            Kalkulasi evaluasi tahunan untuk <strong>Tahun {{ $year }}</strong> telah berhasil
+                            digenerate dan siap untuk diverifikasi.
                         </td>
                     </tr>
                     <tr>
@@ -38,16 +41,23 @@
                             <table role="presentation" cellpadding="0" cellspacing="0"
                                 style="margin:0 auto; font-size:14px; color:#384150; text-align:left; width:100%; max-width:480px; border:1px solid #e5e7eb; border-radius:6px; background:#f9fafb;">
                                 <tr>
-                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb; width:45%;">Tahun Evaluasi</td>
-                                    <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">Tahun {{ $year }}</td>
+                                    <td
+                                        style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb; width:45%;">
+                                        Tahun Evaluasi</td>
+                                    <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">
+                                        Tahun {{ $year }}</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Total Vendor Terhitung</td>
-                                    <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">{{ $vendorCount }} Vendor</td>
+                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Total
+                                        Vendor Terhitung</td>
+                                    <td style="padding:10px 14px; font-weight:700; border-bottom:1px solid #e5e7eb;">
+                                        {{ $vendorCount }} Vendor</td>
                                 </tr>
                                 <tr>
-                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">Tahapan Alur</td>
-                                    <td style="padding:10px 14px; font-weight:700; color:#005db6; border-bottom:1px solid #e5e7eb;">
+                                    <td style="padding:10px 14px; color:#6b7280; border-bottom:1px solid #e5e7eb;">
+                                        Tahapan Alur</td>
+                                    <td
+                                        style="padding:10px 14px; font-weight:700; color:#005db6; border-bottom:1px solid #e5e7eb;">
                                         Tahap 1: Verifikasi Manager Pengadaan
                                     </td>
                                 </tr>
@@ -69,7 +79,8 @@
                         </td>
                     </tr>
                     <tr>
-                        <td align="center" style="font-size:12px; color:#6b7280; border-top:1px solid #e5e7eb; padding-top:16px;">
+                        <td align="center"
+                            style="font-size:12px; color:#6b7280; border-top:1px solid #e5e7eb; padding-top:16px;">
                             PT Phapros Tbk &copy; {{ date('Y') }}. All rights reserved.
                         </td>
                     </tr>
@@ -80,4 +91,3 @@
 </body>
 
 </html>
-
