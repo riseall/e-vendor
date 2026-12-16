@@ -6,6 +6,11 @@
         $data['product_type'] ?? ($isBahanKemas ? 'kemas' : 'baku'),
     );
     $isBaku = $initialType === 'baku';
+    $initialSupplyChain = old('products.' . $id . '.rantai_pasok', $data['rantai_pasok'] ?? '');
+    $isAgencyRequired = $initialSupplyChain !== 'Manufaktur';
+    $agencyLabel = __('agency_letter') . (!$isAgencyRequired
+        ? ' <span class="text-muted font-weight-normal agency-optional-tag">(' . __('optional') . ')</span>'
+        : '');
 @endphp
 <div class="modal fade modal-product-detail" id="modal-product-{{ $id }}" data-backdrop="static" tabindex="-1"
     role="dialog" aria-labelledby="modalLabel-{{ $id }}" aria-hidden="true">
@@ -82,15 +87,18 @@
                                 'Trader' => __('trader'),
                                 'Repacker' => __('repacker'),
                             ]"
-                            :selected="old('products.' . $id . '.rantai_pasok', $data['rantai_pasok'] ?? '')" :readonly="false" required wrapperClass="mb-2" />
+                            :selected="$initialSupplyChain" :readonly="false" required wrapperClass="mb-2"
+                            class="supply-chain-select" data-id="{{ $id }}" />
                     </div>
 
                     {{-- Surat Keagenan --}}
                     <div class="agency-col-{{ $id }} {{ $isBaku ? 'col-md-4' : 'col-md-6' }}">
                         <x-vendor-input type="file" name="products[{{ $id }}][file_surat]"
-                            :label="__('agency_letter')" labelClass="font-size-xs font-weight-bold text-dark d-block mb-1"
-                            existingName="products[{{ $id }}][existing_file_surat]" :value="$data['file_surat_path'] ?? null"
-                            :application="$application" :readonly="false" required />
+                            :label="$agencyLabel"
+                            labelClass="font-size-xs font-weight-bold text-dark d-block mb-1"
+                            existingName="products[{{ $id }}][existing_file_surat]"
+                            :value="$data['file_surat_path'] ?? null"
+                            :application="$application" :readonly="false" :required="$isAgencyRequired" />
                     </div>
 
                     {{-- Sertifikat GMP (Wajib untuk Bahan Baku, disembunyikan untuk Bahan Kemas) --}}

@@ -267,23 +267,25 @@ class StoreFormUmumRequest extends FormRequest
                     }
                 }
 
-                // CHECK BOTH for product letter
-                $hasSuratUpload = $this->hasFile("products.{$index}.file_surat") || !empty($product['file_surat']);
-                $hasSuratExisting = !empty($product['existing_file_surat']);
+                // Surat Keagenan: Wajib kecuali Supply Chain = Manufaktur
+                if (($product['rantai_pasok'] ?? '') !== 'Manufaktur') {
+                    $hasSuratUpload = $this->hasFile("products.{$index}.file_surat") || !empty($product['file_surat']);
+                    $hasSuratExisting = !empty($product['existing_file_surat']);
 
-                if (!$hasSuratExisting && !empty($product['erp_product_id'])) {
-                    $hasSuratExisting = VendorApplicationProduct::query()
-                        ->where('application_id', $this->input('application_id'))
-                        ->where('erp_product_id', $product['erp_product_id'])
-                        ->whereNotNull('file_surat_path')
-                        ->exists();
-                }
+                    if (!$hasSuratExisting && !empty($product['erp_product_id'])) {
+                        $hasSuratExisting = VendorApplicationProduct::query()
+                            ->where('application_id', $this->input('application_id'))
+                            ->where('erp_product_id', $product['erp_product_id'])
+                            ->whereNotNull('file_surat_path')
+                            ->exists();
+                    }
 
-                if (!$hasSuratUpload && !$hasSuratExisting) {
-                    $validator->errors()->add(
-                        "products.{$index}.file_surat",
-                        __('product_letter_doc_required')
-                    );
+                    if (!$hasSuratUpload && !$hasSuratExisting) {
+                        $validator->errors()->add(
+                            "products.{$index}.file_surat",
+                            __('product_letter_doc_required')
+                        );
+                    }
                 }
 
                 // Check GMP certificate: Wajib untuk Raw Material (baku), Opsional untuk Packaging (kemas)

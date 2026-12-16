@@ -433,6 +433,28 @@
                     }
                 });
 
+                // Toggle dinamis kewajiban Surat Keagenan berdasarkan Supply Chain (opsional jika Manufaktur)
+                $(document).on('change', '.supply-chain-select', function() {
+                    const id = $(this).data('id');
+                    const isManufacturer = $(this).val() === 'Manufaktur';
+                    const $modal = $('#modal-product-' + id);
+                    const $agencyCol = $modal.find('.agency-col-' + id);
+                    const $fileInput = $agencyCol.find('input[type="file"]');
+                    const hasExisting = Boolean($agencyCol.find('input[name*="existing_file_surat"]').val());
+                    const $label = $agencyCol.find('label').first();
+
+                    $label.find('.text-danger, .agency-optional-tag').remove();
+                    if (isManufacturer) {
+                        $label.append(' <span class="text-muted font-weight-normal agency-optional-tag">({{ __('optional') }})</span>');
+                        $fileInput.prop('required', false);
+                        $agencyCol.find('.is-invalid').removeClass('is-invalid');
+                        $agencyCol.find('.invalid-feedback.dynamic-error').remove();
+                    } else {
+                        $label.append(' <span class="text-danger">*</span>');
+                        $fileInput.prop('required', !hasExisting);
+                    }
+                });
+
                 // Update ringkasan pada baris tabel
                 function updateProductRowSummary(id) {
                     const $modal = $('#modal-product-' + id);
