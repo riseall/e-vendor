@@ -24,17 +24,15 @@
     @include('admin.verifikasi.partials.show.header')
 
     {{-- Pemisahan Tampilan: Verifikasi Per Card (Level 1) vs Verifikasi Manager (Level 2) --}}
-    @if ($isManagerStage)
-        {{-- Tampilan Verifikasi Manager: Aktif setelah verifikasi per card selesai --}}
-        <div class="mb-6">
+    <div id="verificationStageContent" class="mb-6">
+        @if ($isManagerStage)
+            {{-- Tampilan Verifikasi Manager: Aktif setelah verifikasi per card selesai --}}
             @include('admin.verifikasi.partials.show.resume')
-        </div>
-    @else
-        {{-- Tampilan Verifikasi Per Card: Aktif saat masih proses verifikasi berkas per bagian --}}
-        <div class="mb-6">
+        @else
+            {{-- Tampilan Verifikasi Per Card: Aktif saat masih proses verifikasi berkas per bagian --}}
             @include('admin.verifikasi.partials.show.verification-card')
-        </div>
-    @endif
+        @endif
+    </div>
 
     @include('admin.verifikasi.partials.show.history')
 

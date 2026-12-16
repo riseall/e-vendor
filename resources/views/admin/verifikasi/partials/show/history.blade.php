@@ -1,4 +1,4 @@
-<div class="card mt-5">
+<div id="verificationHistory" class="card mt-5">
     <div class="card-header border-0 pt-5">
         <h3 class="card-title font-weight-bolder">Riwayat Permohonan</h3>
     </div>

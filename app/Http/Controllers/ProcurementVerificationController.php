@@ -14,12 +14,12 @@ use Illuminate\View\View;
 class ProcurementVerificationController extends Controller
 {
     private const STATUS_OPTIONS = [
+        'all' => 'Semua Riwayat',
         'active' => 'Perlu Tindakan (Antrean Aktif)',
         VendorApplication::STATUS_SUBMITTED => 'Menunggu Verifikasi Admin',
         VendorApplication::STATUS_VERIFIED_ADMIN => 'Menunggu Verifikasi Manager',
         VendorApplication::STATUS_NEED_REVISION => 'Need Revision',
         VendorApplication::STATUS_VERIFIED => 'Verified',
-        'all' => 'Semua Riwayat',
     ];
 
     private const SHOW_RELATIONS = [
@@ -56,9 +56,9 @@ class ProcurementVerificationController extends Controller
     {
         $this->authorizeProcurementAccess();
 
-        $status = $request->input('status', 'active');
+        $status = $request->input('status', 'all');
         if (!array_key_exists($status, self::STATUS_OPTIONS)) {
-            $status = 'active';
+            $status = 'all';
         }
 
         $search = $request->input('q');

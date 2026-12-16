@@ -35,15 +35,27 @@
                     var parser = new DOMParser();
                     var doc = parser.parseFromString(html, 'text/html');
                     var newHeaderEl = doc.querySelector('#verificationHeader');
-                    var newMainCardEl = doc.querySelector('#verificationMainCard');
+                    var newStageEl = doc.querySelector('#verificationStageContent');
+                    var newHistoryEl = doc.querySelector('#verificationHistory');
+
+                    if (!newHeaderEl && !newStageEl) {
+                        window.location.reload();
+                        return;
+                    }
 
                     if (newHeaderEl) {
                         $('#verificationHeader').replaceWith(newHeaderEl);
                     }
 
-                    if (newMainCardEl) {
-                        $('#verificationMainCard').replaceWith(newMainCardEl);
+                    if (newStageEl) {
+                        $('#verificationStageContent').replaceWith(newStageEl);
+                    }
 
+                    if (newHistoryEl) {
+                        $('#verificationHistory').replaceWith(newHistoryEl);
+                    }
+
+                    if (document.querySelector('#verificationMainCard')) {
                         if (activeTabId) {
                             var tabBtn = document.querySelector('#verificationMainCard .nav-link[href="' +
                                 activeTabId + '"]');
@@ -54,6 +66,25 @@
                                     navWrap.scrollLeft = tabBtn.offsetLeft - 20;
                                 }
                             }
+                        }
+                    } else {
+                        if (window.location.hash && window.location.hash.indexOf('#tab-') === 0 && history
+                            .replaceState) {
+                            history.replaceState(null, null, window.location.pathname + window.location.search);
+                        }
+                        if ($('#selectedProductsTable').length && $.fn.DataTable && !$.fn.DataTable.isDataTable(
+                                '#selectedProductsTable')) {
+                            $('#selectedProductsTable').DataTable({
+                                responsive: false,
+                                scrollX: false,
+                                autoWidth: false,
+                                pageLength: 10,
+                                lengthMenu: [
+                                    [10, 25, 50, 100, -1],
+                                    [10, 25, 50, 100, "{{ __('all') }}"]
+                                ],
+                                order: []
+                            });
                         }
                     }
                 } catch (err) {
