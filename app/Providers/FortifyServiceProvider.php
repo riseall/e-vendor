@@ -83,7 +83,9 @@ class FortifyServiceProvider extends ServiceProvider
                 $apiBase = rtrim(config('services.syncmaster.api_url'), '/');
                 $apiKey  = config('services.syncmaster.key');
 
-                $res = Http::timeout(5)->withHeaders([
+                $res = Http::timeout(5)->withOptions([
+                    'verify' => config('services.syncmaster.verify', true),
+                ])->withHeaders([
                     'X-API-KEY' => $apiKey,
                     'Accept'    => 'application/json',
                 ])->post($apiBase . '/api/mst-anggota/verify', [

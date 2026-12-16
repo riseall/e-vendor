@@ -55,7 +55,9 @@ class QadEvaluationService
         }
 
         try {
-            $response = Http::timeout(10)->withHeaders([
+            $response = Http::timeout(10)->withOptions([
+                'verify' => config('services.syncmaster.verify', true),
+            ])->withHeaders([
                 'X-API-KEY' => $apiKey,
                 'Accept'    => 'application/json',
             ])->get("{$apiBase}/api/vendor-evaluation/" . rawurlencode($qadCode), [

@@ -50,7 +50,9 @@ class UserController extends Controller
         }
 
         try {
-            $res = Http::timeout(5)->withHeaders([
+            $res = Http::timeout(5)->withOptions([
+                'verify' => config('services.syncmaster.verify', true),
+            ])->withHeaders([
                 'X-API-KEY' => $apiKey,
                 'Accept'    => 'application/json',
             ])->get($apiBase . '/api/mst-anggota/' . urlencode($q));
