@@ -86,6 +86,8 @@ class DashboardController extends Controller
             'application.general',
             'application.user',
             'application.categories',
+            'qaLead',
+            'creator',
         ])
             ->latest('confirmed_schedule_at')
             ->take(5)
@@ -113,6 +115,11 @@ class DashboardController extends Controller
                     'vnd-status--muted'
                 );
 
+                $auditorName = $a->qa_lead_name ?: optional($a->qaLead)->name;
+                if (!$auditorName && !empty($a->auditor_team) && is_array($a->auditor_team)) {
+                    $auditorName = collect($a->auditor_team)->pluck('name')->filter()->implode(', ');
+                }
+
                 return (object) [
                     'vendor_name'       => $vendor,
                     'category_chips'    => $cats,
@@ -121,7 +128,7 @@ class DashboardController extends Controller
                     'next_audit_date'   => $a->confirmed_schedule_at ? $a->confirmed_schedule_at->format('d M Y') : '',
                     'status_label'      => $statusLabel,
                     'status_cls'        => $statusCls,
-                    'auditor_display'   => $app->approved_by ?? '-',
+                    'auditor_display'   => $auditorName ?: (optional($a->creator)->name ?: '-'),
                 ];
             });
 
