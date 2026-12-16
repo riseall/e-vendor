@@ -7,6 +7,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 
@@ -41,35 +43,41 @@ class UserController extends Controller
             ]);
         }
 
+        $apiBase = rtrim((string) config('services.syncmaster.api_url'), '/');
+        $apiKey  = config('services.syncmaster.key');
+        if ($apiBase === '' || empty($apiKey)) {
+            return response()->json(['results' => []]);
+        }
+
         try {
-            $users = DB::connection('db_master')
-                ->table('mst_anggota')
-                ->where(function ($query) use ($q) {
-                    $query->where('nama', 'like', "%{$q}%")
-                        ->orWhere('nik', 'like', "%{$q}%");
-                })
-                ->select([
-                    'nik',
-                    'nama',
-                    'email',
-                    'kode_divisi',
-                    'kode_departemen',
-                    'ref_nama_jabatan',
-                    'ref_nama_departemen',
-                    'ref_nama_divisi'
-                ])
-                ->limit(20)
-                ->get();
+            $res = Http::timeout(5)->withHeaders([
+                'X-API-KEY' => $apiKey,
+                'Accept'    => 'application/json',
+            ])->get($apiBase . '/api/mst-anggota/' . urlencode($q));
+
+            if (!$res->successful()) {
+                return response()->json(['results' => []]);
+            }
+
+            $raw = $res->json('data') ?? $res->json();
+            if (empty($raw) || !is_array($raw) || empty($raw['nik'])) {
+                return response()->json(['results' => []]);
+            }
+
+            // ponytail: handle both single object (GET /api/mst-anggota/{nik}) and list
+            $items = isset($raw['nik']) ? [(object) $raw] : collect($raw)->map(function ($row) {
+                return (object) $row;
+            });
 
             // ponytail: auto-map role matching FortifyServiceProvider
-            $results = $users->map(function ($item) {
+            $results = collect($items)->map(function ($item) {
                 $suggestedRole = '';
                 $kode_divisi = isset($item->kode_divisi) ? trim($item->kode_divisi) : '';
                 $kode_departemen = isset($item->kode_departemen) ? trim($item->kode_departemen) : '';
 
                 if ($kode_divisi === 'DV00014') {
                     $suggestedRole = 'Procurement';
-                } elseif ($kode_departemen === 'DP00048') {
+                } elseif ($kode_departemen === 'DP00048' || $kode_divisi === 'DV00018') {
                     $suggestedRole = 'Quality Assurance';
                 } elseif ($kode_departemen === 'DP00009') {
                     $suggestedRole = 'Admin IT';
@@ -93,16 +101,16 @@ class UserController extends Controller
                     'departemen' => isset($item->ref_nama_departemen) ? $item->ref_nama_departemen : '',
                     'divisi' => isset($item->ref_nama_divisi) ? $item->ref_nama_divisi : ''
                 ];
-            });
+            })->values();
 
             return response()->json([
                 'results' => $results
             ]);
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
+            Log::warning('SyncMaster searchInternalUser failed: ' . $e->getMessage());
             return response()->json([
-                'results' => [],
-                'error' => $e->getMessage()
-            ], 500);
+                'results' => []
+            ]);
         }
     }
 

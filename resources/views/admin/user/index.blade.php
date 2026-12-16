@@ -119,7 +119,13 @@
                     type: 'GET',
                 },
                 columns: [{
-                        data: 'id'
+                        data: null,
+                        orderable: false,
+                        searchable: false,
+                        className: 'text-center',
+                        render: function(data, type, row, meta) {
+                            return meta.row + meta.settings._iDisplayStart + 1;
+                        }
                     },
                     {
                         data: 'name'

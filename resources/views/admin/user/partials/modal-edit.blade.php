@@ -27,16 +27,23 @@
                         label="Password Baru (Kosongkan jika tidak diubah)" placeholder="Password baru..."
                         labelClass="font-weight-bold" leftIcon="fas fa-lock text-muted">
                         <div class="input-group-append">
-                            <span class="input-group-text cursor-pointer bg-white" id="btnToggleEditPassword" style="cursor: pointer;" title="Lihat Password">
+                            <span class="input-group-text cursor-pointer bg-white" id="btnToggleEditPassword"
+                                style="cursor: pointer;" title="Lihat Password">
                                 <i class="fas fa-eye text-muted" id="iconToggleEditPassword"></i>
                             </span>
                         </div>
                     </x-vendor-input>
 
                     <div class="form-group mb-0">
-                        <x-vendor-select name="role" id="edit_select_role" label="Pilih Role" :options="isset($roles) ? $roles->pluck('name', 'name')->toArray() : []"
-                            placeholder="-- Pilih Role --" :isSimple="true" class="select2"
-                            labelClass="font-weight-bold" />
+                        <label class="font-weight-bold d-block" for="edit_select_role">Pilih Role</label>
+                        <select name="role" id="edit_select_role" class="form-control select2" style="width: 100%;">
+                            <option value="">-- Pilih Role --</option>
+                            @if (isset($roles))
+                                @foreach ($roles as $roleItem)
+                                    <option value="{{ $roleItem->name }}">{{ $roleItem->name }}</option>
+                                @endforeach
+                            @endif
+                        </select>
                     </div>
                 </div>
                 <div class="modal-footer">
