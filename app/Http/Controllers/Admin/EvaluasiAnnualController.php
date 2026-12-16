@@ -171,7 +171,9 @@ class EvaluasiAnnualController extends Controller
             })->values();
         }
 
-        $vendorCodes = $this->resolveVendorCodes($annualEvaluations->pluck('vendor_id')->unique()->filter()->values());
+        $vendorMeta = $this->resolveVendorMeta($annualEvaluations->pluck('vendor_id')->unique()->filter()->values());
+        $vendorCodes = $vendorMeta['codes'];
+        $vendorNames = $vendorMeta['names'];
         $settings = EvaluationSetting::getSettings();
 
         return view('admin.evaluasi.approval', compact(
@@ -179,6 +181,7 @@ class EvaluasiAnnualController extends Controller
             'statusFilter',
             'annualEvaluations',
             'vendorCodes',
+            'vendorNames',
             'settings',
             'totalEvaluations',
             'pendingManagerCount',
@@ -188,12 +191,12 @@ class EvaluasiAnnualController extends Controller
     }
 
     /**
-     * Resolve map vendor_id => qad_supplier_code dari VendorApplication.
+     * Resolve map vendor_id => qad_supplier_code & nama_perusahaan dari VendorApplication.
      */
-    protected function resolveVendorCodes($vendorIds): array
+    protected function resolveVendorMeta($vendorIds): array
     {
         if (empty($vendorIds) || (is_object($vendorIds) && $vendorIds->isEmpty())) {
-            return [];
+            return ['codes' => [], 'names' => []];
         }
 
         $apps = VendorApplication::whereIn('user_id', $vendorIds)
@@ -203,13 +206,17 @@ class EvaluasiAnnualController extends Controller
             ->get();
 
         $codes = [];
+        $names = [];
         foreach ($apps as $app) {
             if (!isset($codes[$app->user_id])) {
                 $codes[$app->user_id] = $app->qad_supplier_code ?: optional($app->general)->qad_supplier_code;
             }
+            if (!isset($names[$app->user_id]) && optional($app->general)->nama_perusahaan) {
+                $names[$app->user_id] = $app->general->nama_perusahaan;
+            }
         }
 
-        return $codes;
+        return ['codes' => $codes, 'names' => $names];
     }
 
     /**

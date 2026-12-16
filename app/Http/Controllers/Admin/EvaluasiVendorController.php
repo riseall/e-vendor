@@ -39,8 +39,13 @@ class EvaluasiVendorController extends Controller
             ->map(function ($user) use ($approvedApplications) {
                 $app = $approvedApplications->get($user->id);
                 $user->qad_supplier_code = $app ? ($app->qad_supplier_code ?: optional($app->general)->qad_supplier_code) : null;
+                $user->company_name = ($app && optional($app->general)->nama_perusahaan)
+                    ? $app->general->nama_perusahaan
+                    : $user->name;
                 return $user;
-            });
+            })
+            ->sortBy('company_name', SORT_NATURAL | SORT_FLAG_CASE)
+            ->values();
 
         $annualEvaluations = VendorAnnualEvaluation::with(['vendor', 'approver', 'managerApprover', 'gmApprover'])
             ->where('year', $year)

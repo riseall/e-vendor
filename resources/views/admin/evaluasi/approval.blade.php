@@ -33,17 +33,17 @@
                 </h3>
             </div>
 
-            <div class="d-flex align-items-center flex-wrap py-1">
+            <div class="d-flex align-items-center py-1">
                 <form method="GET" action="{{ route('admin.evaluasi.approval.index') }}"
-                    class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
-                    <select name="year" class="form-control border-0 selectpicker" data-width="140px"
+                    class="d-flex align-items-center flex-wrap flex-sm-nowrap" style="gap: 0.5rem;">
+                    <select name="year" class="selectpicker" data-width="135px"
                         onchange="this.form.submit()">
                         @for ($y = date('Y'); $y >= 2024; $y--)
                             <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>Tahun {{ $y }}</option>
                         @endfor
                     </select>
 
-                    <select name="status" class="form-control border-0 selectpicker" data-width="200px"
+                    <select name="status" class="selectpicker" data-width="190px"
                         onchange="this.form.submit()">
                         <option value="all" {{ $statusFilter === 'all' ? 'selected' : '' }}>Semua Status</option>
                         <option value="draft" {{ $statusFilter === 'draft' ? 'selected' : '' }}>Menunggu Manager</option>
@@ -55,7 +55,7 @@
         </div>
 
         {{-- Informational Banner: Threshold Kategori --}}
-        <div class="px-6 py-3 d-flex align-items-center justify-content-between flex-wrap">
+        <div class="px-6 py-3 bg-light border-top border-bottom d-flex align-items-center justify-content-between flex-wrap" style="gap: 0.75rem;">
             <div class="d-flex align-items-center flex-wrap">
                 <span class="text-muted font-weight-bold font-size-sm mr-3">
                     <i class="fas fa-layer-group text-muted mr-1"></i> Threshold Kategori:

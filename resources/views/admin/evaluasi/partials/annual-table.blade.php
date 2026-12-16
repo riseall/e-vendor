@@ -2,6 +2,7 @@
     $tableMode = isset($tableMode) ? $tableMode : 'monitoring';
     $canSyncQad = $tableMode === 'monitoring' && auth()->check() && auth()->user()->can('evaluasi-create');
     $vendorCodesMap = isset($vendorCodes) ? $vendorCodes : [];
+    $vendorNamesMap = isset($vendorNames) ? $vendorNames : [];
     $colCount = 6 + ($tableMode === 'approval' ? 1 : 0) + ($canSyncQad ? 1 : 0);
     $nonOrderableTargets = ($tableMode === 'approval' || $canSyncQad) ? [0, -1] : [0];
 
@@ -9,7 +10,7 @@
         $vendorRows = $vendors->map(function ($v) use ($annualEvaluations) {
             return (object) [
                 'vendor_id' => $v->id,
-                'name' => $v->name,
+                'name' => $v->company_name ?? $v->name,
                 'code' => $v->qad_supplier_code ?? null,
                 'annual' => $annualEvaluations->get($v->id),
             ];
@@ -23,7 +24,7 @@
             ->map(function ($ann) use ($vendorCodesMap) {
                 return (object) [
                     'vendor_id' => $ann->vendor_id,
-                    'name' => $ann->vendor ? $ann->vendor->name : '-',
+                    'name' => $vendorNamesMap[$ann->vendor_id] ?? ($ann->vendor ? $ann->vendor->name : '-'),
                     'code' => $vendorCodesMap[$ann->vendor_id] ?? null,
                     'annual' => $ann,
                 ];
@@ -35,7 +36,7 @@
             $vObj = $ann->vendor;
             return (object) [
                 'vendor_id' => $ann->vendor_id,
-                'name' => $vObj ? $vObj->name : '-',
+                'name' => $vendorNamesMap[$ann->vendor_id] ?? ($vObj ? $vObj->name : '-'),
                 'code' => $vendorCodesMap[$ann->vendor_id] ?? ($vObj ? ($vObj->qad_supplier_code ?? null) : null),
                 'annual' => $ann,
             ];

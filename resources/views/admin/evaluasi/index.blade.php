@@ -20,13 +20,19 @@
             style="min-height: auto;">
             <div class="d-flex align-items-center flex-wrap mr-2 mb-2 mb-md-0">
                 <h3 class="card-title align-items-start flex-column mb-0 mr-4">
-                    <span class="card-label font-weight-bolder text-dark" style="font-size:1.3rem;">
-                        <i class="fas fa-award text-primary mr-2"></i>Evaluasi Kinerja Tahunan Vendor
+                    <span class="card-label font-weight-bolder text-dark d-flex align-items-center flex-wrap"
+                        style="font-size:1.25rem; gap:0.5rem;">
+                        <span><i class="fas fa-award text-primary mr-2"></i>Rekap & Monitoring Evaluasi Tahunan
+                            ({{ $year }})</span>
+                        <span class="label label-inline label-light-primary font-weight-bolder px-3 py-2">
+                            {{ $annualEvaluations->count() }} / {{ $vendors->count() }} Terevaluasi
+                        </span>
+                    </span>
+                    <span class="text-muted font-size-sm mt-1">
+                        Skor Delivery, Quality, dan Quantity ditarik dari API QAD; nilai manual QA diunggah via Excel.
+                        Verifikasi Manager &amp; pengesahan GM dilakukan pada menu Approval Evaluasi.
                     </span>
                 </h3>
-                <span class="label label-inline label-light-primary font-weight-bolder px-3 py-2">
-                    {{ $annualEvaluations->count() }} / {{ $vendors->count() }} Terevaluasi
-                </span>
             </div>
 
             <div class="d-flex align-items-center flex-wrap py-1">
@@ -58,8 +64,7 @@
                             data-swal-confirm-class="btn btn-success font-weight-bold">
                             @csrf
                             <input type="hidden" name="year" value="{{ $year }}">
-                            <button type="submit"
-                                class="btn btn-sm btn-light-success font-weight-bold d-flex align-items-center"
+                            <button type="submit" class="btn btn-sm btn-primary font-weight-bold d-flex align-items-center"
                                 style="height: 36px; border-radius: 8px;">
                                 <i class="fas fa-sync-alt mr-2"></i> Generate Evaluasi {{ $year }}
                             </button>
@@ -69,8 +74,9 @@
             </div>
         </div>
 
-        {{-- Informational Banner: Threshold Kategori --}}
-        <div class="px-6 py-3 d-flex align-items-center justify-content-between flex-wrap">
+        {{-- Informational Banner: Threshold Kategori & Aksi Data --}}
+        <div class="px-6 py-3 bg-light border-top border-bottom d-flex align-items-center justify-content-between flex-wrap"
+            style="gap: 0.75rem;">
             <div class="d-flex align-items-center flex-wrap">
                 <span class="text-muted font-weight-bold font-size-sm mr-3">
                     <i class="fas fa-layer-group text-muted mr-1"></i> Threshold Kategori:
@@ -88,6 +94,18 @@
                     {{ number_format($settings->threshold_cukup, 0) }}
                 </span>
             </div>
+
+            @can('evaluasi-create')
+                <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+                    <button type="button" class="btn btn-sm btn-light-info font-weight-bolder" id="btnSyncAllQad">
+                        <i class="fas fa-cloud-download-alt mr-1"></i>Fetch QAD Massal
+                    </button>
+                    <button type="button" class="btn btn-sm btn-light-success font-weight-bolder" data-toggle="modal"
+                        data-target="#modalImportQaExcel">
+                        <i class="fas fa-file-excel mr-1"></i>Upload Nilai Manual
+                    </button>
+                </div>
+            @endcan
         </div>
 
         {{-- Content Area --}}
