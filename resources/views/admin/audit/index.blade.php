@@ -175,7 +175,7 @@
                             <td class="vnd-cell-muted">{{ optional($audit->updated_at)->diffForHumans() ?? '—' }}</td>
                             <td class="text-right">
                                 <a href="{{ route('qa.audit.show', $audit->id) }}" class="vnd-btn-detail">
-                                    <i class="fas fa-eye text-primary mr-1"></i> Detail
+                                    <i class="fas fa-eye text-primary icon-sm"></i> Detail
                                 </a>
                             </td>
                         </tr>
