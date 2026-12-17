@@ -4,7 +4,7 @@
     $vendorCodesMap = isset($vendorCodes) ? $vendorCodes : [];
     $vendorNamesMap = isset($vendorNames) ? $vendorNames : [];
     $colCount = 6 + ($tableMode === 'approval' ? 1 : 0) + ($canSyncQad ? 1 : 0);
-    $nonOrderableTargets = ($tableMode === 'approval' || $canSyncQad) ? [0, -1] : [0];
+    $nonOrderableTargets = $tableMode === 'approval' || $canSyncQad ? [0, -1] : [0];
 
     if ($tableMode === 'monitoring' && isset($vendors)) {
         $vendorRows = $vendors->map(function ($v) use ($annualEvaluations) {
@@ -21,7 +21,7 @@
             ->filter(function ($ann) use ($listedIds) {
                 return !in_array($ann->vendor_id, $listedIds, true);
             })
-            ->map(function ($ann) use ($vendorCodesMap) {
+            ->map(function ($ann) use ($vendorCodesMap, $vendorNamesMap) {
                 return (object) [
                     'vendor_id' => $ann->vendor_id,
                     'name' => $vendorNamesMap[$ann->vendor_id] ?? ($ann->vendor ? $ann->vendor->name : '-'),
@@ -32,21 +32,22 @@
 
         $tableRows = $vendorRows->merge($extraRows)->values();
     } else {
-        $tableRows = $annualEvaluations->map(function ($ann) use ($vendorCodesMap) {
-            $vObj = $ann->vendor;
-            return (object) [
-                'vendor_id' => $ann->vendor_id,
-                'name' => $vendorNamesMap[$ann->vendor_id] ?? ($vObj ? $vObj->name : '-'),
-                'code' => $vendorCodesMap[$ann->vendor_id] ?? ($vObj ? ($vObj->qad_supplier_code ?? null) : null),
-                'annual' => $ann,
-            ];
-        })->values();
+        $tableRows = $annualEvaluations
+            ->map(function ($ann) use ($vendorCodesMap, $vendorNamesMap) {
+                $vObj = $ann->vendor;
+                return (object) [
+                    'vendor_id' => $ann->vendor_id,
+                    'name' => $vendorNamesMap[$ann->vendor_id] ?? ($vObj ? $vObj->name : '-'),
+                    'code' => $vendorCodesMap[$ann->vendor_id] ?? ($vObj ? $vObj->qad_supplier_code ?? null : null),
+                    'annual' => $ann,
+                ];
+            })
+            ->values();
     }
 @endphp
 
 <div class="table-responsive">
-    <table class="table tbl-vendor table-borderless table-hover w-100" id="tableAnnual"
-        data-th-baik="{{ $settings->threshold_baik }}" data-th-cukup="{{ $settings->threshold_cukup }}">
+    <table class="table tbl-vendor table-borderless table-hover w-100" id="tableAnnual">
         <thead>
             <tr>
                 <th width="45" class="text-center" style="min-width: 40px;">No</th>
@@ -69,7 +70,7 @@
                     $ann = $row->annual;
                     $vName = $row->name;
                     $vCode = $row->code;
-                    $initials = collect(explode(' ', $vName))
+                    $initials = collect(array_filter(explode(' ', trim($vName))))
                         ->take(2)
                         ->map(function ($w) {
                             return strtoupper(substr($w, 0, 1));
@@ -91,8 +92,10 @@
                                             Supplier Code: {{ $vCode }}
                                         </span>
                                     @else
-                                        <span class="label label-inline label-light-warning font-size-xs font-weight-bold mt-1">
-                                            <i class="fas fa-exclamation-circle text-warning mr-1" style="font-size: 0.68rem;"></i>Kode QAD belum diisi
+                                        <span
+                                            class="label label-inline label-light-warning font-size-xs font-weight-bold mt-1">
+                                            <i class="fas fa-exclamation-circle text-warning mr-1"
+                                                style="font-size: 0.68rem;"></i>Kode QAD belum diisi
                                         </span>
                                     @endif
                                 </div>
@@ -102,28 +105,35 @@
                     <td class="text-center align-middle">
                         <div class="d-flex align-items-center justify-content-center flex-wrap mb-1" style="gap: 4px;">
                             <span class="vnd-chip-score" title="Ketepatan Pengiriman (Delivery)">
-                                <span class="vnd-chip-lbl">Del</span><span class="chip-del-val">{{ number_format($ann ? $ann->delivery_score_avg : 0, 2) }}</span>
+                                <span class="vnd-chip-lbl">Del</span><span
+                                    class="chip-del-val">{{ number_format($ann ? $ann->delivery_score_avg : 0, 2) }}</span>
                             </span>
                             <span class="vnd-chip-score" title="Kualitas Mutu (Quality)">
-                                <span class="vnd-chip-lbl">Qual</span><span class="chip-qual-val">{{ number_format($ann ? $ann->quality_score_avg : 0, 2) }}</span>
+                                <span class="vnd-chip-lbl">Qual</span><span
+                                    class="chip-qual-val">{{ number_format($ann ? $ann->quality_score_avg : 0, 2) }}</span>
                             </span>
                             <span class="vnd-chip-score" title="Kesesuaian Jumlah (Quantity)">
-                                <span class="vnd-chip-lbl">Qty</span><span class="chip-qty-val">{{ number_format($ann ? $ann->quantity_score_avg : 0, 2) }}</span>
+                                <span class="vnd-chip-lbl">Qty</span><span
+                                    class="chip-qty-val">{{ number_format($ann ? $ann->quantity_score_avg : 0, 2) }}</span>
                             </span>
                         </div>
                         <div class="d-flex align-items-center justify-content-center flex-wrap" style="gap: 4px;">
                             <span class="vnd-chip-score vnd-chip-score--qa" title="Komplain Mutu (Complain)">
-                                <span class="vnd-chip-lbl">Comp</span>{{ number_format($ann ? $ann->complain_score_avg : 0, 2) }}
+                                <span
+                                    class="vnd-chip-lbl">Comp</span>{{ number_format($ann ? $ann->complain_score_avg : 0, 2) }}
                             </span>
                             <span class="vnd-chip-score vnd-chip-score--qa" title="Material Masuk (Incoming)">
-                                <span class="vnd-chip-lbl">Inc</span>{{ number_format($ann ? $ann->incoming_material_score_avg : 0, 2) }}
+                                <span
+                                    class="vnd-chip-lbl">Inc</span>{{ number_format($ann ? $ann->incoming_material_score_avg : 0, 2) }}
                             </span>
                             <span class="vnd-chip-score vnd-chip-score--qa" title="K3 & Lingkungan (Safety/Env)">
-                                <span class="vnd-chip-lbl">Safe</span>{{ number_format($ann ? $ann->safety_environment_score_avg : 0, 2) }}
+                                <span
+                                    class="vnd-chip-lbl">Safe</span>{{ number_format($ann ? $ann->safety_environment_score_avg : 0, 2) }}
                             </span>
                         </div>
                     </td>
-                    <td class="text-center align-middle font-weight-bolder text-primary vnd-score font-size-h6 final-score-cell">
+                    <td
+                        class="text-center align-middle font-weight-bolder text-primary vnd-score font-size-h6 final-score-cell">
                         {{ number_format($ann ? $ann->final_score : 0, 2) }}
                     </td>
                     <td class="text-center align-middle category-cell">
@@ -147,7 +157,8 @@
                                 <i class="fas fa-check-circle text-success"></i> Disahkan (GM)
                             </span>
                             @if ($ann->gmApprover || $ann->approver)
-                                <div class="d-inline-flex align-items-center justify-content-center text-muted font-size-xs mt-1" style="gap: 4px;"
+                                <div class="d-inline-flex align-items-center justify-content-center text-muted font-size-xs mt-1"
+                                    style="gap: 4px;"
                                     title="{{ optional($ann->gmApprover)->name ?: optional($ann->approver)->name }}">
                                     <i class="fas fa-user-check text-success" style="font-size: 0.68rem;"></i>
                                     <span>{{ \Illuminate\Support\Str::limit(optional($ann->gmApprover)->name ?: optional($ann->approver)->name, 16) }}</span>
@@ -157,17 +168,19 @@
                                 {{ ($ann->gm_approved_at ?: $ann->approved_at) ? ($ann->gm_approved_at ?: $ann->approved_at)->format('d/m/Y H:i') : '' }}
                             </div>
                         @elseif ($ann->status == 'verified_manager')
-                            <span class="vnd-status vnd-status--primary" title="Diverifikasi Manager Pengadaan - Menunggu GM">
+                            <span class="vnd-status vnd-status--primary"
+                                title="Diverifikasi Manager Pengadaan - Menunggu GM">
                                 <i class="fas fa-check text-primary"></i> Verified (Mgr)
                             </span>
                             @if ($ann->managerApprover)
-                                <div class="d-inline-flex align-items-center justify-content-center text-muted font-size-xs mt-1" style="gap: 4px;"
-                                    title="{{ $ann->managerApprover->name }}">
+                                <div class="d-inline-flex align-items-center justify-content-center text-muted font-size-xs mt-1"
+                                    style="gap: 4px;" title="{{ $ann->managerApprover->name }}">
                                     <i class="fas fa-user-check text-primary" style="font-size: 0.68rem;"></i>
                                     <span>{{ \Illuminate\Support\Str::limit($ann->managerApprover->name, 16) }}</span>
                                 </div>
                             @endif
-                            <div class="d-inline-flex align-items-center justify-content-center text-warning font-weight-bold font-size-xs mt-1" style="gap: 4px;">
+                            <div class="d-inline-flex align-items-center justify-content-center text-warning font-weight-bold font-size-xs mt-1"
+                                style="gap: 4px;">
                                 <i class="fas fa-hourglass-half text-warning" style="font-size: 0.68rem;"></i>
                                 <span>Menunggu GM</span>
                             </div>
@@ -187,21 +200,21 @@
                                     </span>
                                 @elseif ($ann->status == 'verified_manager')
                                     @can('evaluasi-approve-gm')
-                                        <form action="{{ route('admin.evaluasi.annual.approve-gm', $ann->id) }}" method="POST"
-                                            class="d-inline js-swal-confirm"
+                                        <form action="{{ route('admin.evaluasi.annual.approve-gm', $ann->id) }}"
+                                            method="POST" class="d-inline js-swal-confirm"
                                             data-swal-title="Sahkan Evaluasi (GM)?"
                                             data-swal-text="Sahkan (Final Approve) evaluasi tahunan vendor {{ $vName }} sebagai GM Pengadaan? Laporan akan otomatis terkirim ke vendor."
-                                            data-swal-icon="question"
-                                            data-swal-confirm-text="Ya, Sahkan"
+                                            data-swal-icon="question" data-swal-confirm-text="Ya, Sahkan"
                                             data-swal-confirm-class="btn btn-success font-weight-bold">
                                             @csrf
                                             <button type="submit"
-                                                class="btn btn-xs btn-light-success font-weight-bold text-nowrap">
+                                                class="vnd-btn-detail vnd-btn-detail--success font-weight-bold text-nowrap">
                                                 <i class="fas fa-file-signature text-success"></i> Sahkan (GM)
                                             </button>
                                         </form>
                                     @else
-                                        <span class="vnd-status vnd-status--warning" title="Menunggu persetujuan GM Pengadaan">
+                                        <span class="vnd-status vnd-status--warning"
+                                            title="Menunggu persetujuan GM Pengadaan">
                                             <i class="fas fa-hourglass-half text-warning"></i> Menunggu GM
                                         </span>
                                     @endcan
@@ -211,17 +224,16 @@
                                             method="POST" class="d-inline js-swal-confirm"
                                             data-swal-title="Verifikasi Evaluasi (Manager)?"
                                             data-swal-text="Verifikasi evaluasi tahunan vendor {{ $vName }} sebagai Manager Pengadaan?"
-                                            data-swal-icon="question"
-                                            data-swal-confirm-text="Ya, Verifikasi"
+                                            data-swal-icon="question" data-swal-confirm-text="Ya, Verifikasi"
                                             data-swal-confirm-class="btn btn-primary font-weight-bold">
                                             @csrf
-                                            <button type="submit"
-                                                class="btn btn-xs btn-light-primary font-weight-bold text-nowrap">
+                                            <button type="submit" class="vnd-btn-detail font-weight-bold text-nowrap">
                                                 <i class="fas fa-check text-primary"></i> Verifikasi (Mgr)
                                             </button>
                                         </form>
                                     @else
-                                        <span class="vnd-status vnd-status--muted" title="Menunggu verifikasi Manager Pengadaan">
+                                        <span class="vnd-status vnd-status--muted"
+                                            title="Menunggu verifikasi Manager Pengadaan">
                                             <i class="fas fa-clock text-muted"></i> Menunggu Mgr
                                         </span>
                                     @endcan
@@ -234,7 +246,7 @@
                     @if ($canSyncQad)
                         <td class="text-center align-middle">
                             <button type="button"
-                                class="btn btn-xs btn-light-primary font-weight-bold text-nowrap btn-fetch-single-qad"
+                                class="vnd-btn-detail font-weight-bold text-nowrap btn-fetch-single-qad"
                                 data-vendor-id="{{ $row->vendor_id }}"
                                 data-has-qad-code="{{ !empty($vCode) ? '1' : '0' }}"
                                 title="{{ empty($vCode) ? 'Vendor belum memiliki QAD Supplier Code' : 'Tarik skor Delivery, Quality, Quantity dari API QAD' }}">
@@ -247,7 +259,8 @@
                 <tr>
                     <td colspan="{{ $colCount }}" class="p-0">
                         <div class="vnd-empty py-8 text-center">
-                            <div class="vnd-empty-icon mb-2"><i class="fas fa-award text-muted" style="font-size: 2.5rem;"></i></div>
+                            <div class="vnd-empty-icon mb-2"><i class="fas fa-award text-muted"
+                                    style="font-size: 2.5rem;"></i></div>
                             @if ($tableMode === 'approval')
                                 <div class="vnd-empty-title font-weight-bold text-dark font-size-h6">Belum Ada Data
                                     Approval Evaluasi {{ $year }}</div>
@@ -335,14 +348,7 @@
                     }
                 }
 
-                // Single Fetch QAD via AJAX
-                $(document).on('click', '.btn-fetch-single-qad', function() {
-                    var btn = $(this);
-                    var vendorId = btn.data('vendor-id');
-                    var row = btn.closest('tr');
-
-                    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin mr-1"></i> Syncing...');
-
+                function syncVendorQad(vendorId, row, callbacks) {
                     $.ajax({
                         url: "{{ route('admin.evaluasi.fetch-qad') }}",
                         type: "POST",
@@ -354,28 +360,52 @@
                         success: function(response) {
                             if (response.success) {
                                 applySyncedRow(row, response.annual);
-                                if (typeof window.showToast === 'function') {
-                                    window.showToast('success', 'Sukses', response.message || 'Data QAD vendor berhasil ditarik.');
-                                }
                             }
+                            if (callbacks && callbacks.onSuccess) callbacks.onSuccess(response);
                         },
                         error: function(xhr) {
-                            var msg = (xhr.responseJSON && xhr.responseJSON.message)
-                                ? xhr.responseJSON.message
-                                : 'Gagal menarik data QAD vendor.';
+                            if (callbacks && callbacks.onError) callbacks.onError(xhr);
+                        },
+                        complete: function() {
+                            if (callbacks && callbacks.onComplete) callbacks.onComplete();
+                        }
+                    });
+                }
+
+                // Single Fetch QAD via AJAX
+                $(document).on('click', '.btn-fetch-single-qad', function() {
+                    var btn = $(this);
+                    var row = btn.closest('tr');
+
+                    btn.prop('disabled', true).html(
+                        '<i class="fas fa-spinner fa-spin mr-1"></i> Syncing...');
+
+                    syncVendorQad(btn.data('vendor-id'), row, {
+                        onSuccess: function(response) {
+                            if (response.success && typeof window.showToast === 'function') {
+                                window.showToast('success', 'Sukses', response.message ||
+                                    'Data QAD vendor berhasil ditarik.');
+                            }
+                        },
+                        onError: function(xhr) {
+                            var msg = (xhr.responseJSON && xhr.responseJSON.message) ?
+                                xhr.responseJSON.message :
+                                'Gagal menarik data QAD vendor.';
                             if (typeof window.showToast === 'function') {
                                 window.showToast('error', 'Gagal', msg);
                             }
                         },
-                        complete: function() {
-                            btn.prop('disabled', false).html('<i class="fas fa-sync-alt text-primary"></i> Fetch QAD');
+                        onComplete: function() {
+                            btn.prop('disabled', false).html(
+                                '<i class="fas fa-sync-alt text-primary"></i> Fetch QAD');
                         }
                     });
                 });
 
                 // Fetch All QAD (berurutan agar aman untuk API, skip vendor tanpa QAD code)
                 $('#btnSyncAllQad').on('click', function() {
-                    var allBtns = dtAnnual ? dtAnnual.$('.btn-fetch-single-qad') : $('.btn-fetch-single-qad');
+                    var allBtns = dtAnnual ? dtAnnual.$('.btn-fetch-single-qad') : $(
+                        '.btn-fetch-single-qad');
                     if (allBtns.length === 0) return;
 
                     var queue = [];
@@ -391,7 +421,8 @@
 
                     if (queue.length === 0) {
                         if (typeof window.showToast === 'function') {
-                            window.showToast('warning', 'Peringatan', 'Tidak ada vendor dengan QAD Supplier Code untuk disinkronkan.');
+                            window.showToast('warning', 'Peringatan',
+                                'Tidak ada vendor dengan QAD Supplier Code untuk disinkronkan.');
                         }
                         return;
                     }
@@ -405,42 +436,32 @@
 
                     function processNext() {
                         if (idx >= queue.length) {
-                            btnAll.prop('disabled', false).html('<i class="fas fa-cloud-download-alt mr-1"></i>Fetch QAD Massal');
+                            btnAll.prop('disabled', false).html(
+                                '<i class="fas fa-cloud-download-alt mr-1"></i>Fetch QAD Massal');
                             if (typeof window.showToast === 'function') {
                                 var summary = successCount + ' vendor berhasil disinkronkan';
-                                if (skippedCount > 0) summary += ', ' + skippedCount + ' dilewati (tanpa kode QAD)';
+                                if (skippedCount > 0) summary += ', ' + skippedCount +
+                                    ' dilewati (tanpa kode QAD)';
                                 if (failCount > 0) summary += ', ' + failCount + ' gagal';
-                                window.showToast(failCount > 0 && successCount === 0 ? 'error' : 'success', 'Selesai', summary + '.');
+                                window.showToast(failCount > 0 && successCount === 0 ? 'error' : 'success',
+                                    'Selesai', summary + '.');
                             }
                             return;
                         }
 
                         var singleBtn = queue[idx];
-                        var vendorId = singleBtn.data('vendor-id');
-                        var row = singleBtn.closest('tr');
+                        btnAll.html('<i class="fas fa-spinner fa-spin mr-1"></i> Sync ' + (idx + 1) + '/' +
+                            queue.length + '...');
 
-                        btnAll.html('<i class="fas fa-spinner fa-spin mr-1"></i> Sync ' + (idx + 1) + '/' + queue.length + '...');
-
-                        $.ajax({
-                            url: "{{ route('admin.evaluasi.fetch-qad') }}",
-                            type: "POST",
-                            data: {
-                                _token: "{{ csrf_token() }}",
-                                vendor_id: vendorId,
-                                year: "{{ $year }}"
+                        syncVendorQad(singleBtn.data('vendor-id'), singleBtn.closest('tr'), {
+                            onSuccess: function(response) {
+                                if (response.success) successCount++;
+                                else failCount++;
                             },
-                            success: function(response) {
-                                if (response.success) {
-                                    applySyncedRow(row, response.annual);
-                                    successCount++;
-                                } else {
-                                    failCount++;
-                                }
-                            },
-                            error: function() {
+                            onError: function() {
                                 failCount++;
                             },
-                            complete: function() {
+                            onComplete: function() {
                                 idx++;
                                 processNext();
                             }

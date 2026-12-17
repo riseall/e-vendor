@@ -77,31 +77,16 @@
         {{-- Informational Banner: Threshold Kategori & Aksi Data --}}
         <div class="px-6 py-3 bg-light border-top border-bottom d-flex align-items-center justify-content-between flex-wrap"
             style="gap: 0.75rem;">
-            <div class="d-flex align-items-center flex-wrap">
-                <span class="text-muted font-weight-bold font-size-sm mr-3">
-                    <i class="fas fa-layer-group text-muted mr-1"></i> Threshold Kategori:
-                </span>
-                <span class="vnd-status vnd-status--success mr-2 font-weight-bolder font-size-xs">
-                    <i class="fas fa-check-circle mr-1 text-success"></i> BAIK &ge;
-                    {{ number_format($settings->threshold_baik, 0) }}
-                </span>
-                <span class="vnd-status vnd-status--warning mr-2 font-weight-bolder font-size-xs">
-                    <i class="fas fa-minus-circle mr-1 text-warning"></i> CUKUP &ge;
-                    {{ number_format($settings->threshold_cukup, 0) }}
-                </span>
-                <span class="vnd-status vnd-status--danger font-weight-bolder font-size-xs">
-                    <i class="fas fa-exclamation-circle mr-1 text-danger"></i> KURANG &lt;
-                    {{ number_format($settings->threshold_cukup, 0) }}
-                </span>
-            </div>
+            @include('admin.evaluasi.partials.threshold-badges')
 
             @can('evaluasi-create')
                 <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
-                    <button type="button" class="btn btn-sm btn-light-info font-weight-bolder" id="btnSyncAllQad">
+                    <button type="button" class="vnd-btn-detail vnd-btn-detail--info font-weight-bolder" style="height: 36px;"
+                        id="btnSyncAllQad">
                         <i class="fas fa-cloud-download-alt mr-1"></i>Fetch QAD Massal
                     </button>
-                    <button type="button" class="btn btn-sm btn-light-success font-weight-bolder" data-toggle="modal"
-                        data-target="#modalImportQaExcel">
+                    <button type="button" class="vnd-btn-detail vnd-btn-detail--success font-weight-bolder"
+                        style="height: 36px;" data-toggle="modal" data-target="#modalImportQaExcel">
                         <i class="fas fa-file-excel mr-1"></i>Upload Nilai Manual
                     </button>
                 </div>
@@ -110,7 +95,7 @@
 
         {{-- Content Area --}}
         <div class="card-body p-4 p-lg-6">
-            @include('admin.evaluasi.partials.annual-tab')
+            @include('admin.evaluasi.partials.annual-table', ['tableMode' => 'monitoring'])
         </div>
     </div>
 

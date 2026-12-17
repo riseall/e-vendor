@@ -283,50 +283,11 @@
     </form>
 @endsection
 
+@include('admin.evaluasi.partials.toast-script')
+
 @push('scripts')
     <script>
         $(document).ready(function() {
-            // Flash toast matching admin/audit
-            (function() {
-                var $el = $('#vnd-flash');
-                if (!$el.length || typeof Swal === 'undefined') return;
-                var msgs = [{
-                        key: 'success',
-                        icon: 'success',
-                        title: 'Sukses'
-                    },
-                    {
-                        key: 'error',
-                        icon: 'error',
-                        title: 'Gagal'
-                    },
-                    {
-                        key: 'warning',
-                        icon: 'warning',
-                        title: 'Peringatan'
-                    },
-                    {
-                        key: 'info',
-                        icon: 'info',
-                        title: 'Informasi'
-                    },
-                ];
-                msgs.forEach(function(m) {
-                    var v = $el.data(m.key);
-                    if (v) {
-                        Swal.fire({
-                            icon: m.icon,
-                            title: m.title,
-                            html: v,
-                            toast: true,
-                            position: 'top-end',
-                            showConfirmButton: false,
-                            timer: 3500,
-                            timerProgressBar: true
-                        });
-                    }
-                });
-            })();
 
             /* Realtime Weight & Subtotal Calculation */
             function calcTotalWeight() {
@@ -367,12 +328,13 @@
                         .removeClass('text-danger text-warning').addClass('text-success');
                     $('#btnSaveSettings').prop('disabled', false);
                 } else {
-                    let diff = (100.0 - total).toFixed(2);
-                    let diffMsg = diff > 0 ? 'Kurang ' + diff + '%' : 'Kelebihan ' + Math.abs(diff) + '%';
+                    let diff = 100.0 - total;
+                    let diffMsg = diff > 0 ? 'Kurang ' + diff.toFixed(2) + '%' : 'Kelebihan ' + Math.abs(diff).toFixed(2) + '%';
                     $('#totalWeightBadge').removeClass('text-success').addClass('text-danger');
                     $('#totalWeightTopBadge').removeClass('badge-light-primary').addClass('badge-light-danger');
                     $('#weightStatusText').html('<i class="fas fa-exclamation-triangle mr-1"></i>' + diffMsg +
                         ' (Harus 100%)').removeClass('text-success').addClass('text-danger');
+                    $('#btnSaveSettings').prop('disabled', true);
                 }
             }
 
