@@ -59,12 +59,24 @@
                         </div>
                     </div>
 
-                    <div class="form-group mb-0 mt-2">
-                        <label class="font-weight-bold">Role Akun</label>
-                        <div>
-                            <span class="label label-lg label-light-primary label-inline font-weight-bold">
-                                Supplier
-                            </span>
+                    <div class="row mt-2">
+                        <div class="col-md-6">
+                            <x-vendor-radio name="locale" label="Bahasa Sistem" selected="id"
+                                :options="[
+                                    ['value' => 'id', 'label' => 'Indonesia'],
+                                    ['value' => 'en', 'label' => 'English'],
+                                    ['value' => 'zh', 'label' => '中文'],
+                                ]" />
+                        </div>
+                        <div class="col-md-6">
+                            <div class="form-group mb-0">
+                                <label class="font-weight-bold">Role Akun</label>
+                                <div>
+                                    <span class="label label-lg label-light-primary label-inline font-weight-bold">
+                                        Supplier
+                                    </span>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -160,7 +172,8 @@
                         name: $('#supplier_name').val(),
                         username: $('#supplier_username').val(),
                         email: $('#supplier_email').val(),
-                        password: $('#supplier_password').val()
+                        password: $('#supplier_password').val(),
+                        locale: $('#formTambahUser input[name="locale"]:checked').val() || 'id'
                     },
                     success: function(res) {
                         $('#modalTambahUser').modal('hide');

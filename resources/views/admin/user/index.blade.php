@@ -32,6 +32,7 @@
                         <th>Username</th>
                         <th>Email</th>
                         <th class="text-nowrap">Roles</th>
+                        <th class="text-nowrap">Bahasa</th>
                         <th class="text-nowrap">Status</th>
                         <th class="text-nowrap">Actions</th>
                     </tr>
@@ -179,6 +180,19 @@
                         }
                     },
                     {
+                        data: 'locale',
+                        className: 'text-center text-nowrap',
+                        render: function(data) {
+                            var labels = {
+                                id: 'Indonesia',
+                                en: 'English',
+                                zh: '中文'
+                            };
+                            var text = labels[data] || (data ? data.toUpperCase() : '-');
+                            return '<span class="label label-light-info label-inline font-weight-bold">' + text + '</span>';
+                        }
+                    },
+                    {
                         data: 'is_active',
                         className: 'text-center text-nowrap',
                         render: function(data) {
@@ -203,6 +217,8 @@
                                         data-username="${full.username || ''}" 
                                         data-email="${full.email || ''}" 
                                         data-role="${roleName}" 
+                                        data-locale="${full.locale || 'id'}" 
+                                        data-is-active="${full.is_active ? 1 : 0}" 
                                         title="Edit">
                                         <i class="fas fa-edit"></i>
                                     </button>

@@ -34,7 +34,7 @@
                         </div>
                     </x-vendor-input>
 
-                    <div class="form-group mb-0">
+                    <div class="form-group">
                         <label class="font-weight-bold d-block" for="edit_select_role">Pilih Role</label>
                         <select name="role" id="edit_select_role" class="form-control select2" style="width: 100%;">
                             <option value="">-- Pilih Role --</option>
@@ -44,6 +44,25 @@
                                 @endforeach
                             @endif
                         </select>
+                    </div>
+
+                    <x-vendor-radio name="locale" label="Bahasa Sistem"
+                        :options="[
+                            ['value' => 'id', 'label' => 'Indonesia'],
+                            ['value' => 'en', 'label' => 'English'],
+                            ['value' => 'zh', 'label' => '中文'],
+                        ]" />
+
+                    <div class="form-group mb-0">
+                        <div class="d-flex align-items-center">
+                            <span class="switch switch-outline switch-icon switch-success mr-3">
+                                <label>
+                                    <input type="checkbox" name="is_active" id="edit_is_active" value="1" />
+                                    <span></span>
+                                </label>
+                            </span>
+                            <span class="font-weight-bold text-dark">Aktifkan Akun</span>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -89,6 +108,8 @@
                 var username = $(this).data('username');
                 var email = $(this).data('email');
                 var role = $(this).data('role');
+                var locale = $(this).data('locale');
+                var isActive = $(this).data('is-active');
 
                 $('#edit_user_id').val(id);
                 $('#edit_name').val(name);
@@ -98,6 +119,8 @@
                 $('#iconToggleEditPassword').removeClass('fa-eye-slash').addClass('fa-eye');
                 $('#btnToggleEditPassword').attr('title', 'Lihat Password');
                 $('#edit_select_role').val(role).trigger('change');
+                $('#formEditUser input[name="locale"][value="' + (locale || 'id') + '"]').prop('checked', true);
+                $('#edit_is_active').prop('checked', isActive == 1);
 
                 $('#modalEditUser').modal('show');
             });

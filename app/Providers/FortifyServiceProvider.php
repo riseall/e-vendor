@@ -16,7 +16,9 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Laravel\Fortify\Contracts\LoginResponse;
 use Laravel\Fortify\Fortify;
+use Mcamara\LaravelLocalization\Facades\LaravelLocalization;
 
 class FortifyServiceProvider extends ServiceProvider
 {
@@ -26,6 +28,29 @@ class FortifyServiceProvider extends ServiceProvider
     public function register(): void
     {
         Fortify::ignoreRoutes();
+
+        // Arahkan bahasa sistem setelah login sesuai locale user
+        $this->app->singleton(LoginResponse::class, function () {
+            return new class implements LoginResponse {
+                public function toResponse($request)
+                {
+                    if ($request->wantsJson()) {
+                        return response()->json(['two_factor' => false]);
+                    }
+
+                    $intended = redirect()->intended(Fortify::redirects('login'))->getTargetUrl();
+                    $locale = optional($request->user())->locale;
+                    $supported = config('laravellocalization.supportedLocales', []);
+
+                    if ($locale && array_key_exists($locale, $supported)) {
+                        session(['locale' => $locale]);
+                        $intended = LaravelLocalization::getLocalizedURL($locale, $intended);
+                    }
+
+                    return redirect()->to($intended);
+                }
+            };
+        });
     }
 
     /**

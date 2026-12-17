@@ -40,6 +40,7 @@ class CreateNewUser implements CreatesNewUsers
             'email' => $input['email'],
             'locale' => app()->getLocale() ?: 'en',
             'password' => Hash::make($input['password']),
+            'is_active' => 1,
         ]);
 
         $user->assignRole('Supplier');

@@ -27,7 +27,7 @@ class UserController extends Controller
             $q->select('name');
         }]);
 
-        $users = $query->select(['id', 'name', 'username', 'email', 'is_active'])->get();
+        $users = $query->select(['id', 'name', 'username', 'email', 'locale', 'is_active'])->get();
 
         return response()->json([
             'data' => $users
@@ -125,7 +125,8 @@ class UserController extends Controller
                 'name' => 'required|string|max:255',
                 'username' => 'required|string|unique:users,username',
                 'email' => 'required|email|unique:users,email',
-                'role' => 'nullable|string'
+                'role' => 'nullable|string',
+                'locale' => 'nullable|in:id,en,zh',
             ]);
 
             // ponytail: Auth karyawan internal dicek langsung ke db_master.mst_anggota di FortifyServiceProvider.
@@ -138,6 +139,7 @@ class UserController extends Controller
                 'username' => 'required|string|unique:users,username',
                 'email' => 'required|email|unique:users,email',
                 'password' => 'required|string|min:6',
+                'locale' => 'nullable|in:id,en,zh',
             ]);
 
             $password = $request->input('password');
@@ -148,6 +150,7 @@ class UserController extends Controller
             'name' => $request->name,
             'username' => $request->username,
             'email' => $request->email,
+            'locale' => $request->input('locale', 'id'),
             'password' => Hash::make($password),
             'is_active' => 1,
         ]);
@@ -173,13 +176,17 @@ class UserController extends Controller
             'name' => 'required|string|max:255',
             'username' => 'required|string|unique:users,username,' . $user->id,
             'email' => 'required|email|unique:users,email,' . $user->id,
-            'role' => 'nullable|string'
+            'role' => 'nullable|string',
+            'locale' => 'nullable|in:id,en,zh',
+            'is_active' => 'nullable|boolean',
         ]);
 
         $userData = [
             'name' => $request->name,
             'username' => $request->username,
             'email' => $request->email,
+            'locale' => $request->input('locale', $user->locale ?: 'id'),
+            'is_active' => $request->boolean('is_active'),
         ];
 
         if ($request->filled('password')) {
