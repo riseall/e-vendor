@@ -2,9 +2,9 @@
 <div class="modal fade" id="modalEditUser" data-backdrop="static" tabindex="-1" role="dialog"
     aria-labelledby="staticBackdrop" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title font-weight-bold" id="modalEditUserLabel">Edit Data User</h5>
+        <div class="modal-content shadow-lg border-0" style="border-radius:12px;">
+            <div class="modal-header border-bottom py-4 px-6">
+                <h5 class="modal-title font-weight-bolder text-dark" id="modalEditUserLabel">Edit Data User</h5>
                 <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                     <i aria-hidden="true" class="ki ki-close"></i>
                 </button>
@@ -13,7 +13,7 @@
                 @csrf
                 @method('PUT')
                 <input type="hidden" id="edit_user_id" name="user_id" />
-                <div class="modal-body">
+                <div class="modal-body p-6">
                     <x-vendor-input name="name" id="edit_name" label="Nama Lengkap" required
                         labelClass="font-weight-bold" leftIcon="fas fa-user text-muted" />
 
@@ -65,11 +65,12 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary font-weight-bold"
+                <div class="modal-footer border-top py-3 px-6">
+                    <button type="button" class="btn btn-light-danger font-weight-bold"
                         data-dismiss="modal">Batal</button>
-                    <button type="submit" class="btn btn-primary font-weight-bold" id="btnUpdateUser">Simpan
-                        Perubahan</button>
+                    <button type="submit" class="btn btn-primary font-weight-bold px-6" id="btnUpdateUser">
+                        <i class="fas fa-check mr-1" style="font-size:.8rem;"></i> Simpan Perubahan
+                    </button>
                 </div>
             </form>
         </div>

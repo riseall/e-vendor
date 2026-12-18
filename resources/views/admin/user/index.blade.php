@@ -1,43 +1,67 @@
-@extends('layouts.app', ['title' => 'Users'])
+@extends('layouts.app', ['title' => 'Master User'])
+
+@section('breadcrumb', 'Pengaturan')
+@section('step', 'Master User')
+@section('page_title', 'Master User')
+@section('page_desc', 'Kelola akun pengguna, role, bahasa, dan status akses sistem.')
 
 @section('content')
     {{-- Flash container untuk SweetAlert --}}
     <div id="vnd-flash" data-success="{{ session('success') }}" data-error="{{ session('error') }}"
         data-warning="{{ session('warning') }}" data-info="{{ session('info') }}" hidden></div>
 
-    <div class="card card-custom">
-        <div class="card-header">
-            <div class="card-title">
-                <span class="card-icon">
-                    <i class="fas fa-users text-primary"></i>
-                </span>
-                <h3 class="card-label">Master User</h3>
+    {{-- Stat Cards --}}
+    @php
+        $usersColl = collect($users ?? []);
+        $totalUsers = $usersColl->count();
+        $activeUsers = $usersColl->where('is_active', 1)->count();
+        $supplierUsers = \App\Models\User::role('Supplier')->count();
+    @endphp
+    <div class="row mb-6">
+        <x-dash-card :value="$totalUsers" label="Total User" icon="fas fa-users" type="primary" />
+        <x-dash-card :value="$activeUsers" label="User Aktif" icon="fas fa-user-check" type="success" />
+        <x-dash-card :value="$supplierUsers" label="Supplier" icon="fas fa-building" type="info" />
+    </div>
+
+    {{-- Main Card Container --}}
+    <div class="vnd-card">
+        <div class="vnd-card-head">
+            <div>
+                <div class="vnd-card-title">
+                    <span class="vnd-card-title-dot"></span>
+                    Daftar User Sistem
+                </div>
+                <div class="text-muted font-size-sm mt-1">
+                    Daftar akun pengguna internal dan supplier yang terdaftar di sistem.
+                </div>
             </div>
-            <div class="card-toolbar">
+            <div class="d-flex align-items-center" style="gap:.6rem;">
                 @can('user-create')
-                    <button type="button" class="btn btn-primary font-weight-bolder" data-toggle="modal"
-                        data-target="#modalTambahUser">
-                        <i class="fas fa-plus mr-1"></i> User Baru
+                    <button type="button" class="vnd-btn-filter style-none btn btn-primary font-weight-bolder px-4 text-white"
+                        data-toggle="modal" data-target="#modalTambahUser">
+                        <i class="fas fa-plus-circle icon-sm text-white" style="font-size:.7rem;"></i> User Baru
                     </button>
                 @endcan
             </div>
         </div>
 
-        <div class="card-body">
-            <table class="table table-striped table-hover table-checkable" id="kt_datatable">
-                <thead class="text-center">
-                    <tr>
-                        <th>No</th>
-                        <th>Name</th>
-                        <th>Username</th>
-                        <th>Email</th>
-                        <th class="text-nowrap">Roles</th>
-                        <th class="text-nowrap">Bahasa</th>
-                        <th class="text-nowrap">Status</th>
-                        <th class="text-nowrap">Actions</th>
-                    </tr>
-                </thead>
-            </table>
+        <div class="card-body p-0 px-4 pt-5 pb-6">
+            <div class="table-responsive">
+                <table class="table tbl-vendor table-borderless" id="kt_datatable" style="width:100%;">
+                    <thead>
+                        <tr>
+                            <th class="text-center" style="width: 60px;">No</th>
+                            <th style="min-width: 180px;">Name</th>
+                            <th style="min-width: 140px;">Username</th>
+                            <th style="min-width: 180px;">Email</th>
+                            <th class="text-center text-nowrap" style="min-width: 120px;">Roles</th>
+                            <th class="text-center text-nowrap" style="min-width: 100px;">Bahasa</th>
+                            <th class="text-center text-nowrap" style="min-width: 110px;">Status</th>
+                            <th class="text-right text-nowrap" style="min-width: 120px;">Actions</th>
+                        </tr>
+                    </thead>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -97,11 +121,26 @@
             (function() {
                 var $el = $('#vnd-flash');
                 if (!$el.length) return;
-                var messages = [
-                    { key: 'success', type: 'success', title: 'Sukses' },
-                    { key: 'error', type: 'error', title: 'Gagal' },
-                    { key: 'warning', type: 'warning', title: 'Peringatan' },
-                    { key: 'info', type: 'info', title: 'Informasi' },
+                var messages = [{
+                        key: 'success',
+                        type: 'success',
+                        title: 'Sukses'
+                    },
+                    {
+                        key: 'error',
+                        type: 'error',
+                        title: 'Gagal'
+                    },
+                    {
+                        key: 'warning',
+                        type: 'warning',
+                        title: 'Peringatan'
+                    },
+                    {
+                        key: 'info',
+                        type: 'info',
+                        title: 'Informasi'
+                    },
                 ];
                 messages.forEach(function(m) {
                     var msg = $el.data(m.key);
@@ -115,6 +154,7 @@
                 responsive: true,
                 processing: false,
                 serverSide: false,
+                dom: '<"d-flex justify-content-between align-items-center mb-4"lf>rtip',
                 ajax: {
                     url: "{{ route('user.data') }}",
                     type: 'GET',
@@ -123,19 +163,30 @@
                         data: null,
                         orderable: false,
                         searchable: false,
-                        className: 'text-center',
+                        className: 'text-center font-weight-bold vnd-cell-muted',
                         render: function(data, type, row, meta) {
                             return meta.row + meta.settings._iDisplayStart + 1;
                         }
                     },
                     {
-                        data: 'name'
+                        data: 'name',
+                        render: function(data) {
+                            return '<div class="font-weight-bolder text-dark" style="font-size:.9rem;">' +
+                                (data || '-') + '</div>';
+                        }
                     },
                     {
-                        data: 'username'
+                        data: 'username',
+                        render: function(data) {
+                            return '<code>' + (data || '-') + '</code>';
+                        }
                     },
                     {
-                        data: 'email'
+                        data: 'email',
+                        render: function(data) {
+                            return '<span class="text-dark-75 font-weight-bold" style="font-size:.83rem;">' +
+                                (data || '-') + '</span>';
+                        }
                     },
                     {
                         data: 'roles',
@@ -143,40 +194,25 @@
                         title: 'Roles',
                         render: function(data) {
                             if (data && data.length > 0) {
+                                var roleTags = {
+                                    'Super Admin': 'vnd-tag--high',
+                                    'Admin IT': 'vnd-tag--muted',
+                                    'Verifikator': 'vnd-tag--on-site',
+                                    'Procurement': 'vnd-tag--low',
+                                    'Quality Assurance': 'vnd-tag--waiting',
+                                    'Apoteker': 'vnd-tag--medium',
+                                    'Supplier': 'vnd-tag--on-desk'
+                                };
                                 var badges = '';
                                 $.each(data, function(index, role) {
-                                    var color = 'label-info';
-                                    switch (role.name) {
-                                        case 'Super Admin':
-                                            color = 'label-danger';
-                                            break;
-                                        case 'Admin IT':
-                                            color = 'label-dark';
-                                            break;
-                                        case 'Verifikator':
-                                            color = 'label-danger';
-                                            break;
-                                        case 'Procurement':
-                                            color = 'label-success';
-                                            break;
-                                        case 'Quality Assurance':
-                                            color = 'label-info';
-                                            break;
-                                        case 'Apoteker':
-                                            color = 'label-warning';
-                                            break;
-                                        case 'Supplier':
-                                            color = 'label-primary';
-                                            break;
-                                    }
-                                    badges +=
-                                        '<span class="label label-lg font-weight-bold ' +
-                                        color + ' label-inline text-nowrap mr-1">' + role.name +
-                                        '</span>';
+                                    var tagClass = roleTags[role.name] ||
+                                        'vnd-tag--waiting';
+                                    badges += '<span class="vnd-tag ' + tagClass +
+                                        ' mr-1">' + role.name + '</span>';
                                 });
                                 return badges;
                             }
-                            return '<span class="text-muted">No Role</span>';
+                            return '<span class="vnd-tag vnd-tag--muted">No Role</span>';
                         }
                     },
                     {
@@ -189,7 +225,7 @@
                                 zh: '中文'
                             };
                             var text = labels[data] || (data ? data.toUpperCase() : '-');
-                            return '<span class="label label-light-info label-inline font-weight-bold">' + text + '</span>';
+                            return '<span class="vnd-tag vnd-tag--muted">' + text + '</span>';
                         }
                     },
                     {
@@ -197,21 +233,22 @@
                         className: 'text-center text-nowrap',
                         render: function(data) {
                             return data == 1 ?
-                                '<div><span class="label label-success label-dot mr-2"></span><span class="font-weight-bold text-success">Aktif</span></div>' :
-                                '<div><span class="label label-danger label-dot mr-2"></span><span class="font-weight-bold text-danger">Non Aktif</span></div>';
+                                '<span class="vnd-status vnd-status--success"><i class="fas fa-check text-success" style="font-size:.65rem;"></i>Aktif</span>' :
+                                '<span class="vnd-status vnd-status--rejected"><i class="fas fa-times text-danger" style="font-size:.65rem;"></i>Non-Aktif</span>';
                         }
                     },
                     {
                         data: 'id',
                         responsivePriority: -1,
-                        className: 'text-center text-nowrap',
+                        className: 'text-right text-nowrap',
                         orderable: false,
                         render: function(data, type, full) {
-                            var roleName = (full.roles && full.roles.length) ? full.roles[0].name : '';
+                            var roleName = (full.roles && full.roles.length) ? full.roles[0].name :
+                                '';
                             var buttons = [];
                             if (canEditUser) {
                                 buttons.push(`
-                                    <button class="btn btn-sm btn-icon btn-outline-warning mr-2 btn-edit-user" 
+                                    <button type="button" class="vnd-btn-detail vnd-btn-detail--warning btn-edit-user" 
                                         data-id="${data}" 
                                         data-name="${full.name || ''}" 
                                         data-username="${full.username || ''}" 
@@ -220,26 +257,28 @@
                                         data-locale="${full.locale || 'id'}" 
                                         data-is-active="${full.is_active ? 1 : 0}" 
                                         title="Edit">
-                                        <i class="fas fa-edit"></i>
+                                        <i class="fas fa-edit text-warning" style="font-size:.9rem;"></i>
                                     </button>
                                 `);
                             }
                             if (canDeleteUser) {
                                 buttons.push(`
-                                    <button class="btn btn-sm btn-icon btn-outline-danger btn-delete-user" 
+                                    <button type="button" class="vnd-btn-detail vnd-btn-detail--danger btn-delete-user" 
                                         data-id="${data}" 
                                         data-name="${full.name || ''}" 
                                         title="Delete">
-                                        <i class="fas fa-trash-alt"></i>
+                                        <i class="fas fa-trash-alt text-danger" style="font-size:.9rem;"></i>
                                     </button>
                                 `);
                             }
                             if (buttons.length === 0) {
                                 return '<span class="text-muted">—</span>';
                             }
-                            return '<div class="d-flex justify-content-center">' + buttons.join('') + '</div>';
+                            return '<div class="d-inline-flex flex-wrap justify-content-end align-items-center" style="gap:.35rem;">' +
+                                buttons.join('') + '</div>';
                         },
-                    }],
+                    }
+                ],
             });
 
             // Handle Delete User
@@ -263,7 +302,8 @@
                     }
                 }).then((result) => {
                     if (result.value || result.isConfirmed) {
-                        var deleteUrl = "{{ route('user.destroy', ':id') }}".replace(':id', id).replace('%3Aid', id);
+                        var deleteUrl = "{{ route('user.destroy', ':id') }}".replace(':id', id)
+                            .replace('%3Aid', id);
                         $.ajax({
                             url: deleteUrl,
                             type: 'POST',
@@ -280,10 +320,12 @@
                             },
                             success: function(res) {
                                 if (res && res.success) {
-                                    showToast('success', 'Terhapus', res.message || 'User berhasil dihapus.');
+                                    showToast('success', 'Terhapus', res.message ||
+                                        'User berhasil dihapus.');
                                     table.ajax.reload(null, false);
                                 } else {
-                                    showToast('error', 'Gagal', (res && res.message) ? res.message : 'Gagal menghapus user.');
+                                    showToast('error', 'Gagal', (res && res.message) ?
+                                        res.message : 'Gagal menghapus user.');
                                 }
                             },
                             error: function(err) {
