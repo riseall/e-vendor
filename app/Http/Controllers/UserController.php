@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\mst_anggota;
 use App\Models\User;
+use App\Services\ManagerDivisionPermissionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -158,6 +159,7 @@ class UserController extends Controller
         if ($role) {
             $user->syncRoles([$role]);
         }
+        $this->syncManagerDivisionPermissions($user);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -198,6 +200,7 @@ class UserController extends Controller
         if ($request->has('role')) {
             $user->syncRoles($request->role ? [$request->role] : []);
         }
+        $this->syncManagerDivisionPermissions($user);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -243,6 +246,55 @@ class UserController extends Controller
             }
 
             return redirect()->back()->with('error', 'Gagal menghapus user: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Sinkronkan direct permission divisi untuk user Manager / General Manager dari SyncMaster.
+     */
+    private function syncManagerDivisionPermissions(User $user): void
+    {
+        $service = app(ManagerDivisionPermissionService::class);
+        if (!$user->hasAnyRole(['Manager', 'General Manager'])) {
+            $service->syncForUser($user, null, null);
+            return;
+        }
+
+        $apiBase = rtrim((string) config('services.syncmaster.api_url'), '/');
+        $apiKey = config('services.syncmaster.key');
+        if ($apiBase === '' || empty($apiKey) || empty($user->username)) {
+            return;
+        }
+
+        try {
+            $res = Http::timeout(5)->withOptions([
+                'verify' => config('services.syncmaster.verify', true),
+            ])->withHeaders([
+                'X-API-KEY' => $apiKey,
+                'Accept'    => 'application/json',
+            ])->get($apiBase . '/api/mst-anggota/' . urlencode($user->username));
+
+            if (!$res->successful()) {
+                return;
+            }
+
+            $raw = $res->json('data') ?? $res->json();
+            if (empty($raw) || !is_array($raw)) {
+                return;
+            }
+
+            $member = isset($raw['nik']) ? $raw : collect($raw)->firstWhere('nik', $user->username);
+            if (!is_array($member)) {
+                return;
+            }
+
+            $service->syncForUser(
+                $user,
+                $member['kode_divisi'] ?? null,
+                $member['kode_departemen'] ?? null
+            );
+        } catch (\Throwable $e) {
+            Log::warning('SyncMaster division lookup failed for user permission sync: ' . $e->getMessage());
         }
     }
 }

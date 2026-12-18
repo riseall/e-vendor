@@ -7,6 +7,7 @@ use App\Actions\Fortify\ResetUserPassword;
 use App\Actions\Fortify\UpdateUserPassword;
 use App\Actions\Fortify\UpdateUserProfileInformation;
 use App\Models\User;
+use App\Services\ManagerDivisionPermissionService;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -172,6 +173,13 @@ class FortifyServiceProvider extends ServiceProvider
                     }
                 }
 
+                // Sinkronkan direct permission Manager / General Manager sesuai divisi SPK saat login
+                app(ManagerDivisionPermissionService::class)->syncForUser(
+                    $localUser,
+                    $kode_divisi,
+                    $kode_departemen
+                );
+
                 // ponytail: Simpan role simulasi ke session jika dipilih untuk testing (seperti pada aplikasi logsheet)
                 $simulatedRole = $request->input('level');
                 if ($simulatedRole) {
@@ -207,7 +215,14 @@ class FortifyServiceProvider extends ServiceProvider
                         ]);
                     }
 
-                    // ponytail: Simpan role simulasi ke session jika dipilih untuk testing (seperti pada aplikasi logsheet)
+                    // Sinkronkan direct permission Manager / General Manager sesuai divisi SPK saat login
+                app(ManagerDivisionPermissionService::class)->syncForUser(
+                    $localUser,
+                    $kode_divisi,
+                    $kode_departemen
+                );
+
+                // ponytail: Simpan role simulasi ke session jika dipilih untuk testing (seperti pada aplikasi logsheet)
                     $simulatedRole = $request->input('level');
                     if ($simulatedRole) {
                         session(['simulated_role' => $simulatedRole]);

@@ -362,8 +362,11 @@ class VendorAuditController extends Controller
             }
         });
 
-        if ($audit->fresh()->status === VendorAudit::STATUS_NEED_REVISION) {
+        $freshStatus = $audit->fresh()->status;
+        if ($freshStatus === VendorAudit::STATUS_NEED_REVISION) {
             $notification->auditQuestionnaireVerified($audit);
+        } elseif ($freshStatus === VendorAudit::STATUS_PENDING_MANAGER) {
+            $notification->auditAwaitingManagerApproval($audit);
         }
 
         return redirect()
@@ -373,7 +376,12 @@ class VendorAuditController extends Controller
                 : 'Hasil verifikasi questionnaire disimpan dan menunggu persetujuan Manager.');
     }
 
-    public function storeResult(Request $request, int $auditId, VendorApplicationWorkflowService $workflow)
+    public function storeResult(
+        Request $request,
+        int $auditId,
+        VendorApplicationWorkflowService $workflow,
+        VendorApplicationNotificationService $notification
+    )
     {
         $this->authorizeQaAccess();
 
@@ -424,6 +432,8 @@ class VendorAuditController extends Controller
                 ]
             );
         });
+
+        $notification->auditAwaitingManagerApproval($audit);
 
         return redirect()
             ->route('qa.audit.show', $audit->id)
@@ -548,6 +558,8 @@ class VendorAuditController extends Controller
             );
         });
 
+        $notification->auditAwaitingManagerApproval($audit);
+
         return redirect()
             ->route('qa.audit.show', $audit->id)
             ->with('success', 'Hasil audit dikembalikan ke QA / Apoteker untuk ditinjau ulang.');
@@ -583,6 +595,10 @@ class VendorAuditController extends Controller
                 $answerText = implode(', ', $val);
             } else {
                 $answerText = ($val !== null && $val !== '') ? (string) $val : '-';
+                $detailVal = $payload["{$q->id}_detail"] ?? null;
+                if (is_string($detailVal) && trim($detailVal) !== '') {
+                    $answerText .= ' (' . trim($detailVal) . ')';
+                }
             }
 
             $writer->addRow([
@@ -596,9 +612,14 @@ class VendorAuditController extends Controller
         return $writer->toBrowser();
     }
 
-    public function printQuestionnaire(int $auditId): View
+    public function printQuestionnaire(Request $request, int $auditId): View
     {
         $this->authorizeAuditViewAccess();
+
+        $lang = $request->query('lang');
+        if (is_string($lang) && in_array($lang, ['id', 'en', 'zh'], true)) {
+            app()->setLocale($lang);
+        }
 
         $audit = VendorAudit::with([
             'application.user',

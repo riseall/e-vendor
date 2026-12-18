@@ -17,6 +17,7 @@ use App\Mail\VendorRiskAssessmentMediumRisk;
 use App\Mail\VendorRequalificationTriggered;
 use Carbon\Carbon;
 use App\Models\User;
+use Spatie\Permission\Models\Permission;
 use App\Models\VendorApplication;
 use App\Models\VendorQualification;
 use Illuminate\Mail\Mailable;
@@ -287,6 +288,20 @@ class VendorApplicationNotificationService
         );
     }
 
+    public function auditAwaitingManagerApproval(\App\Models\VendorAudit $audit): void
+    {
+        $application = $audit->application;
+        $application->loadMissing(['user', 'general']);
+        $number = $this->applicationNumber($application);
+
+        $this->queue(
+            $this->permissionEmails('notify-qa-manager'),
+            new \App\Mail\VendorAuditAwaitingManagerApprovalMail($application, $audit, $number),
+            $application,
+            'audit_awaiting_manager_approval'
+        );
+    }
+
     public function requalificationTriggered(
         VendorApplication $application,
         string $reason
@@ -339,6 +354,10 @@ class VendorApplicationNotificationService
 
     private function permissionEmails(string $permission): array
     {
+        if (!Permission::where('name', $permission)->where('guard_name', 'web')->exists()) {
+            return [];
+        }
+
         return User::permission($permission)
             ->where('is_active', true)
             ->whereNotNull('email')

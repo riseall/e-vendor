@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\User;
+use Illuminate\Support\Facades\Log;
+use Spatie\Permission\Models\Permission;
+
+class ManagerDivisionPermissionService
+{
+    public const DIVISION_PROCUREMENT = 'procurement';
+    public const DIVISION_QA = 'qa';
+
+    /**
+     * Mapping role + divisi SPK ke daftar direct permission user.
+     *
+     * @var array<string, array<string, array<int, string>>>
+     */
+    private const ROLE_DIVISION_PERMISSIONS = [
+        'Manager' => [
+            self::DIVISION_PROCUREMENT => [
+                'verifikasi-verify-manager',
+                'evaluasi-verify-manager',
+                'notify-procurement-manager',
+                'notify-evaluasi-manager',
+                'notify-evaluasi-alert',
+            ],
+            self::DIVISION_QA => [
+                'audit-verify-manager',
+                'notify-qa-audit',
+                'notify-qa-manager',
+            ],
+        ],
+        'General Manager' => [
+            self::DIVISION_PROCUREMENT => [
+                'evaluasi-approve-gm',
+                'notify-evaluasi-gm',
+            ],
+            self::DIVISION_QA => [],
+        ],
+    ];
+
+    /**
+     * Tentukan key divisi berdasarkan kode_divisi / kode_departemen SPK.
+     */
+    public function resolveDivision(?string $kodeDivisi, ?string $kodeDepartemen): ?string
+    {
+        $div = trim((string) $kodeDivisi);
+        $dept = trim((string) $kodeDepartemen);
+
+        if ($div === 'DV00014') {
+            return self::DIVISION_PROCUREMENT;
+        }
+
+        if ($dept === 'DP00048' || $div === 'DV00018') {
+            return self::DIVISION_QA;
+        }
+
+        return null;
+    }
+
+    /**
+     * Sinkronkan direct permission user berdasarkan role (Manager / General Manager) dan divisi SPK.
+     */
+    public function syncForUser(User $user, ?string $kodeDivisi, ?string $kodeDepartemen): void
+    {
+        $matchedRoles = [];
+        foreach (array_keys(self::ROLE_DIVISION_PERMISSIONS) as $roleName) {
+            if ($user->hasRole($roleName)) {
+                $matchedRoles[] = $roleName;
+            }
+        }
+
+        if (empty($matchedRoles)) {
+            if ($user->permissions()->exists()) {
+                $user->syncPermissions([]);
+            }
+            return;
+        }
+
+        $division = $this->resolveDivision($kodeDivisi, $kodeDepartemen);
+        if ($division === null) {
+            Log::warning('Division permission sync skipped because SPK division is unknown.', [
+                'user_id'         => $user->id,
+                'username'        => $user->username,
+                'kode_divisi'     => $kodeDivisi,
+                'kode_departemen' => $kodeDepartemen,
+            ]);
+            return;
+        }
+
+        $targetNames = [];
+        foreach ($matchedRoles as $roleName) {
+            $rolePerms = self::ROLE_DIVISION_PERMISSIONS[$roleName][$division] ?? [];
+            $targetNames = array_merge($targetNames, $rolePerms);
+        }
+        $targetNames = array_values(array_unique($targetNames));
+
+        if (empty($targetNames)) {
+            $user->syncPermissions([]);
+            return;
+        }
+
+        $existingPerms = Permission::whereIn('name', $targetNames)
+            ->where('guard_name', 'web')
+            ->pluck('name')
+            ->all();
+
+        $user->syncPermissions($existingPerms);
+    }
+}

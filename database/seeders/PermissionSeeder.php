@@ -79,6 +79,7 @@ class PermissionSeeder extends Seeder
             'notify-procurement-manager',
             'notify-qa-risk-assessment',
             'notify-qa-audit',
+            'notify-qa-manager',
             'notify-evaluasi-manager',
             'notify-evaluasi-gm',
             'notify-evaluasi-alert',
@@ -122,7 +123,6 @@ class PermissionSeeder extends Seeder
             'audit-create',
             'audit-verify',
             'audit-result',
-            'audit-verify-manager',
             'rekualifikasi-initiate',
             'evaluasi-list',
             'evaluasi-create',
@@ -171,19 +171,13 @@ class PermissionSeeder extends Seeder
             $manager->syncPermissions([
                 'verifikasi-list',
                 'verifikasi-detail',
-                'verifikasi-verify-manager',
                 'audit-list',
-                'audit-verify-manager',
                 'evaluasi-list',
-                'evaluasi-verify-manager',
                 'evaluasi-approval-list',
                 'supplier-list',
                 'supplier-detail',
                 'rekualifikasi-list',
                 'rekualifikasi-initiate',
-                'notify-procurement-manager',
-                'notify-evaluasi-manager',
-                'notify-evaluasi-alert',
             ]);
         }
 
@@ -193,12 +187,10 @@ class PermissionSeeder extends Seeder
                 'verifikasi-list',
                 'verifikasi-detail',
                 'evaluasi-list',
-                'evaluasi-approve-gm',
                 'evaluasi-approval-list',
                 'supplier-list',
                 'supplier-detail',
                 'rekualifikasi-list',
-                'notify-evaluasi-gm',
             ]);
         }
     }
