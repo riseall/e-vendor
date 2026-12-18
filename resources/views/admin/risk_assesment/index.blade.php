@@ -26,7 +26,7 @@
             'medium' => ['class' => 'vnd-status--revision', 'icon' => 'flaticon-warning text-warning'],
             'high' => ['class' => 'vnd-status--rejected', 'icon' => 'flaticon-danger text-danger'],
             'very_high' => [
-                'class' => 'vnd-status--info font-weight-bolder',
+                'class' => 'vnd-status--purple font-weight-bolder',
                 'icon' => 'fas fa-exclamation-circle text-info',
             ],
         ];
@@ -260,7 +260,8 @@
                                         @elseif ($hasActiveAudit && $activeAudit)
                                             <a href="{{ route('qa.audit.show', $activeAudit->id) }}"
                                                 class="vnd-btn-detail">
-                                                <i class="flaticon-eye icon-sm text-primary" style="font-size:.7rem;"></i> Buka Audit
+                                                <i class="flaticon-eye icon-sm text-primary" style="font-size:.7rem;"></i>
+                                                Buka Audit
                                             </a>
                                         @endif
 
