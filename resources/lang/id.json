@@ -910,5 +910,22 @@
     "email_awaiting_manager_title": "Persetujuan Verifikasi Manajer Pengadaan",
     "email_awaiting_manager_subtitle": "Seluruh data permohonan vendor telah selesai diverifikasi oleh Verifikator Pengadaan dan memerlukan persetujuan Manajer Pengadaan.",
     "email_verified_by_admin": "Diverifikasi Oleh (Admin)",
-    "email_btn_review_and_approve": "LIHAT & VERIFIKASI PERMOHONAN"
+    "email_btn_review_and_approve": "LIHAT & VERIFIKASI PERMOHONAN",
+    "print_save_pdf": "Cetak / Simpan PDF",
+    "no_document": "No Dokumen #",
+    "name_of_vendor_company": "Nama Perusahaan Vendor",
+    "corporate_hq_address": "Alamat Lengkap (Kantor Pusat)",
+    "telephone_number": "Nomor Telepon",
+    "manufacturing_site_address": "Alamat Lengkap (Jika lokasi pabrik berbeda dari di atas)",
+    "website_address": "Alamat Website",
+    "remarks": "Keterangan",
+    "filled_by": "Diisi oleh",
+    "signature_stamp": "Tanda Tangan / Stempel",
+    "position": "Jabatan",
+    "questionnaire_declaration": "Saya/Kami dengan ini menyatakan bahwa informasi yang diberikan dalam formulir ini adalah akurat, benar, dan lengkap, serta dokumen yang dilampirkan adalah asli.",
+    "qa_notes": "Catatan QA",
+    "manager_notes": "Catatan Manager",
+    "revision_history": "Riwayat Revisi",
+    "page": "Halaman",
+    "of": "dari"
 }

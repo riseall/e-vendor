@@ -5,7 +5,8 @@
         @endphp
         <div class="card card-custom mb-5"
             style="border-radius:var(--radius-lg);box-shadow:var(--shadow-md);border:none;">
-            <div class="card-header border-bottom-0 pt-6 pb-0 d-flex flex-wrap align-items-center justify-content-between">
+            <div
+                class="card-header border-bottom-0 pt-6 pb-0 d-flex flex-wrap align-items-center justify-content-between">
                 <div class="card-title">
                     <span class="card-icon">
                         <i class="flaticon2-list-3" style="color:var(--brand-primary);"></i>
@@ -15,13 +16,12 @@
                 </div>
                 @if (!empty($payload) && $groupedQuestions->isNotEmpty())
                     <div class="card-toolbar d-flex align-items-center" style="gap:.5rem;">
-                        <a href="{{ route('qa.audit.questionnaire.download', $audit->id) }}"
-                            class="btn btn-sm btn-light-success font-weight-bold">
+                        {{-- <a href="{{ route('qa.audit.questionnaire.download', $audit->id) }}"
+                            class="vnd-btn-detail vnd-btn-detail--success font-weight-bold">
                             <i class="fas fa-file-excel mr-1"></i> Download Excel
-                        </a>
-                        <button type="button"
-                            data-url="{{ route('qa.audit.questionnaire.print', $audit->id) }}"
-                            class="btn btn-sm btn-light-primary font-weight-bold js-print-questionnaire-modal">
+                        </a> --}}
+                        <button type="button" data-url="{{ route('qa.audit.questionnaire.print', $audit->id) }}"
+                            class="vnd-btn-detail vnd-btn-detail--danger font-weight-bold js-print-questionnaire-modal">
                             <i class="fas fa-print mr-1"></i> Cetak / PDF
                         </button>
                     </div>
@@ -36,8 +36,10 @@
                     $isNeedRevision = $audit->status === \App\Models\VendorAudit::STATUS_NEED_REVISION;
                 @endphp
                 @if ($isNeedRevision || ($audit->status === \App\Models\VendorAudit::STATUS_QUESTIONNAIRE_SUBMITTED && $hasNotes))
-                    <div class="alert alert-custom {{ $isNeedRevision ? 'alert-light-warning' : 'alert-light-info' }} mb-5" role="alert">
-                        <div class="alert-icon"><i class="{{ $isNeedRevision ? 'flaticon-warning' : 'flaticon-info' }}"></i></div>
+                    <div class="alert alert-custom {{ $isNeedRevision ? 'alert-light-warning' : 'alert-light-info' }} mb-5"
+                        role="alert">
+                        <div class="alert-icon"><i
+                                class="{{ $isNeedRevision ? 'flaticon-warning' : 'flaticon-info' }}"></i></div>
                         <div class="alert-text">
                             @if ($isNeedRevision)
                                 <strong>Questionnaire dikembalikan ke vendor untuk revisi.</strong>
@@ -84,7 +86,8 @@
                                     <strong>Disetujui Manager:</strong> {{ $audit->managerApprover->name }}
                                     &middot; {{ optional($audit->manager_approved_at)->format('d/m/Y H:i') }}
                                     @if ($audit->manager_note)
-                                        <div class="mt-1"><strong>Catatan Manager:</strong> {!! nl2br(e($audit->manager_note)) !!}</div>
+                                        <div class="mt-1"><strong>Catatan Manager:</strong> {!! nl2br(e($audit->manager_note)) !!}
+                                        </div>
                                     @endif
                                 </div>
                             @endif
@@ -99,7 +102,8 @@
                                 <div class="mt-2"><strong>Catatan QA:</strong> {!! nl2br(e($audit->summary)) !!}</div>
                             @endif
                             @if ($audit->managerApprover && $audit->manager_note)
-                                <div class="mt-1"><strong>Catatan Manager ({{ $audit->managerApprover->name }}):</strong> {!! nl2br(e($audit->manager_note)) !!}</div>
+                                <div class="mt-1"><strong>Catatan Manager
+                                        ({{ $audit->managerApprover->name }}):</strong> {!! nl2br(e($audit->manager_note)) !!}</div>
                             @endif
                         </div>
                     </div>
@@ -108,7 +112,8 @@
                 @if (isset($revisionHistory) && $revisionHistory->isNotEmpty())
                     <div class="mb-5 p-4 rounded" style="background:#fffbeb; border:1px solid #fde68a;">
                         <div class="font-weight-bolder text-dark mb-2 font-size-sm">
-                            <i class="fas fa-history text-warning mr-1"></i> Riwayat Revisi &amp; Catatan Sebelumnya ({{ $revisionHistory->count() }})
+                            <i class="fas fa-history text-warning mr-1"></i> Riwayat Revisi &amp; Catatan Sebelumnya
+                            ({{ $revisionHistory->count() }})
                         </div>
                         <ul class="list-unstyled mb-0 font-size-sm">
                             @foreach ($revisionHistory as $rev)
@@ -117,7 +122,8 @@
                                     <div class="text-muted font-size-xs mb-1">
                                         <strong>{{ optional($rev->user)->name ?: 'Sistem' }}</strong>
                                         &middot; {{ optional($rev->created_at)->format('d/m/Y H:i') }}
-                                        &middot; {{ $rev->action === 'audit_manager_rejected' ? 'Dikembalikan Manager' : 'Revisi QA ke Vendor' }}
+                                        &middot;
+                                        {{ $rev->action === 'audit_manager_rejected' ? 'Dikembalikan Manager' : 'Revisi QA ke Vendor' }}
                                     </div>
                                     @if (!empty($notes))
                                         <ul class="mb-0 pl-4 text-dark">
@@ -159,8 +165,8 @@
                     <div class="tab-content pt-7">
                         @foreach ($groupedQuestions as $sectionName => $sectionQuestions)
                             @php $tabId = 'tab-desk-' . Str::slug($sectionName ?: 'general'); @endphp
-                            <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}" id="{{ $tabId }}"
-                                role="tabpanel">
+                            <div class="tab-pane fade {{ $loop->first ? 'show active' : '' }}"
+                                id="{{ $tabId }}" role="tabpanel">
                                 <div class="table-responsive">
                                     <table class="table table-bordered table-vertical-center">
                                         <thead>
@@ -201,6 +207,10 @@
                                                                 style="font-size:1.05rem;">
                                                                 {{ is_array($val) ? implode(', ', $val) : $val ?? '—' }}
                                                             </div>
+                                                            @php $detailVal = $payload["{$q->id}_detail"] ?? null; @endphp
+                                                            @if (is_string($detailVal) && trim($detailVal) !== '')
+                                                                <div class="text-muted font-size-sm mt-1">{{ $detailVal }}</div>
+                                                            @endif
                                                         @endif
                                                     </td>
                                                 </tr>

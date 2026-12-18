@@ -283,7 +283,7 @@
                                     @else
                                         {{-- Aksi Tab Vendor Baru --}}
                                         @if ($canCreateAudit)
-                                            @canany(['audit-create', 'qa-risk-create', 'qa-risk-store'])
+                                            @canany(['audit-create', 'qa-risk-store'])
                                                 <a href="{{ route('qa.audit.create', $application->id) }}"
                                                     class="vnd-btn-detail vnd-btn-detail--primary">
                                                     <i class="flaticon2-add-1 icon-sm" style="font-size:.7rem;"></i> Buat

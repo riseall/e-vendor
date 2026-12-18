@@ -910,5 +910,22 @@
     "email_awaiting_manager_title": "采购经理验证审批",
     "email_awaiting_manager_subtitle": "所有供应商申请数据均已由采购验证员验证，需要采购经理批准。",
     "email_verified_by_admin": "验证人 (管理员)",
-    "email_btn_review_and_approve": "查看并验证申请"
+    "email_btn_review_and_approve": "查看并验证申请",
+    "print_save_pdf": "打印 / 保存 PDF",
+    "no_document": "文件编号 #",
+    "name_of_vendor_company": "供应商公司名称",
+    "corporate_hq_address": "详细地址（公司总部）",
+    "telephone_number": "电话号码",
+    "manufacturing_site_address": "详细地址（如生产地址与上述不同）",
+    "website_address": "公司网站",
+    "remarks": "备注",
+    "filled_by": "填写人",
+    "signature_stamp": "签名 / 盖章",
+    "position": "职位",
+    "questionnaire_declaration": "本人/本公司特此确认，本表所提供信息准确、真实、完整，随附提交的文件均属实。",
+    "qa_notes": "QA 备注",
+    "manager_notes": "经理备注",
+    "revision_history": "修订历史",
+    "page": "页",
+    "of": "/"
 }
