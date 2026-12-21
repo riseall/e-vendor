@@ -361,7 +361,7 @@
                                     <tr>
                                         <td class="text-muted font-weight-bold align-middle">Laporan Temuan</td>
                                         <td>
-                                            <x-preview-doc-button :url="asset('storage/' . $audit->audit_result_path)" label="Lihat Dokumen Hasil Audit"
+                                            <x-preview-doc-button :url="\App\Services\VendorUploadPolicy::publicStorageUrl($audit->audit_result_path)" label="Lihat Dokumen Hasil Audit"
                                                 :compact="false" />
                                         </td>
                                     </tr>

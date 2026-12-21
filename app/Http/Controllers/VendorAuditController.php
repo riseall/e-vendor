@@ -399,7 +399,7 @@ class VendorAuditController extends Controller
             'audit_result_category' => 'required|in:terekomendasi,tdk_rekomendasi,on_hold',
             'summary'               => 'required|string|max:2000',
         ];
-        $rules['audit_result_file'] = $audit->audit_result_path ? 'nullable|file|max:10240' : 'required|file|max:10240';
+        $rules['audit_result_file'] = ($audit->audit_result_path ? 'nullable|' : 'required|') . 'file|mimes:pdf,jpg,jpeg,png|max:10240';
 
         $data = $request->validate($rules);
 
@@ -587,8 +587,11 @@ class VendorAuditController extends Controller
             $val = $payload[$q->id] ?? null;
             if ($q->answer_type === \App\Models\VendorAuditQuestionTemplate::TYPE_DOCUMENT) {
                 $answerText = $val
-                    ? collect((array) $val)->map(function ($p) {
-                        return asset('storage/' . $p);
+                    ? collect((array) $val)->map(function ($p) use ($audit) {
+                        return route('registrasi.files.show', [
+                            'application' => $audit->application_id,
+                            'file' => \Illuminate\Support\Facades\Crypt::encryptString($p),
+                        ]);
                     })->implode(', ')
                     : '-';
             } elseif (is_array($val)) {

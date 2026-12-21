@@ -195,7 +195,7 @@
                                                         @if ($isDoc)
                                                             @if ($val)
                                                                 @foreach ((array) $val as $docPath)
-                                                                    <x-preview-doc-button :url="asset('storage/' . $docPath)"
+                                                                    <x-preview-doc-button :url="route('registrasi.files.show', ['application' => $audit->application_id, 'file' => \Illuminate\Support\Facades\Crypt::encryptString($docPath)])"
                                                                         label="Lihat" />
                                                                 @endforeach
                                                             @else

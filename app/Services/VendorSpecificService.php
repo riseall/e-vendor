@@ -168,6 +168,11 @@ class VendorSpecificService
         // 2. Cek apakah ada data path file dari AJAX
         if (isset($data[$field]) && is_string($data[$field]) && trim($data[$field]) !== '') {
             $filePath = trim($data[$field]);
+            if (preg_match('/storage\/(.*)/', $filePath, $matches)) {
+                $filePath = ltrim($matches[1], '/');
+            } else {
+                $filePath = ltrim($filePath, '/');
+            }
 
             // Jika masih di folder temp, pindahkan ke storage privat
             if (str_starts_with($filePath, 'temp_vendor/')) {
@@ -180,13 +185,11 @@ class VendorSpecificService
                     null,
                     Auth::user()
                 );
-                if ($storedPath) {
-                    return $storedPath;
-                }
-            } else {
-                // Jika sudah dipindahkan sebelumnya, return path tersebut
-                return $filePath;
+                return $storedPath ?: ($data['existing_' . $field] ?? null);
             }
+
+            // Jika sudah dipindahkan sebelumnya, return path tersebut
+            return $filePath;
         }
 
         // 3. Jika tidak ada file baru, gunakan data file lama yang sudah ada

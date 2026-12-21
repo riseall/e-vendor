@@ -249,9 +249,11 @@
                 el.style.fontSize = '0.78rem';
 
                 if (color === 'green' && previewUrl) {
+                    const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+                    const safeUrl = esc(previewUrl);
                     el.innerHTML = `<span class="d-inline-flex align-items-center" style="max-width:100%;">` +
-                        `<span class="text-truncate mr-1">${text}</span>` +
-                        `<a href="${previewUrl}" target="_blank" class="btn btn-xs btn-light-success btn-icon btn-preview-doc ml-1" data-url="${previewUrl}" data-title="${title || 'Dokumen'}" title="Lihat" style="width:20px; height:20px; min-width:20px; line-height:20px; flex-shrink:0;"><i class="fas fa-eye" style="font-size:10px;"></i></a>` +
+                        `<span class="text-truncate mr-1">${esc(text)}</span>` +
+                        `<a href="${safeUrl}" target="_blank" class="btn btn-xs btn-light-success btn-icon btn-preview-doc ml-1" data-url="${safeUrl}" data-title="${esc(title || 'Dokumen')}" title="Lihat" style="width:20px; height:20px; min-width:20px; line-height:20px; flex-shrink:0;"><i class="fas fa-eye" style="font-size:10px;"></i></a>` +
                         `</span>`;
                 } else {
                     el.innerText = text;
