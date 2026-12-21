@@ -93,7 +93,7 @@ class FortifyServiceProvider extends ServiceProvider
                 'remoteip' => $request->ip(),
             ]);
 
-            if ($turnstileResponse->failed()) {
+            if ($turnstileResponse->failed() || ! $turnstileResponse->json('success')) {
                 throw ValidationException::withMessages([
                     'username' => [__('auth.captcha_failed')],
                 ]);
@@ -195,14 +195,6 @@ class FortifyServiceProvider extends ServiceProvider
                     $kode_departemen
                 );
 
-                // ponytail: Simpan role simulasi ke session jika dipilih untuk testing (seperti pada aplikasi logsheet)
-                $simulatedRole = $request->input('level');
-                if ($simulatedRole) {
-                    session(['simulated_role' => $simulatedRole]);
-                } else {
-                    session()->forget('simulated_role');
-                }
-
                 session([
                     'spk_jabatan'    => $spkUser->ref_nama_jabatan ?? null,
                     'spk_departemen' => $spkUser->ref_nama_departemen ?? null,
@@ -228,21 +220,6 @@ class FortifyServiceProvider extends ServiceProvider
                         throw ValidationException::withMessages([
                             'username' => [__('auth.account_disabled')],
                         ]);
-                    }
-
-                    // Sinkronkan direct permission Manager / General Manager sesuai divisi SPK saat login
-                app(ManagerDivisionPermissionService::class)->syncForUser(
-                    $localUser,
-                    $kode_divisi,
-                    $kode_departemen
-                );
-
-                // ponytail: Simpan role simulasi ke session jika dipilih untuk testing (seperti pada aplikasi logsheet)
-                    $simulatedRole = $request->input('level');
-                    if ($simulatedRole) {
-                        session(['simulated_role' => $simulatedRole]);
-                    } else {
-                        session()->forget('simulated_role');
                     }
 
                     session()->forget(['spk_jabatan', 'spk_departemen', 'spk_divisi']);
