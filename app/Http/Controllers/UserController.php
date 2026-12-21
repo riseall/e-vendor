@@ -73,18 +73,21 @@ class UserController extends Controller
             });
 
             // ponytail: auto-map role matching FortifyServiceProvider
-            $results = collect($items)->map(function ($item) {
-                $suggestedRole = '';
+            $divisionService = app(ManagerDivisionPermissionService::class);
+            $results = collect($items)
+                ->filter(function ($item) use ($divisionService) {
+                    return $divisionService->resolveSpkActiveStatus($item->status_hapus ?? null, true);
+                })
+                ->map(function ($item) use ($divisionService) {
                 $kode_divisi = isset($item->kode_divisi) ? trim($item->kode_divisi) : '';
                 $kode_departemen = isset($item->kode_departemen) ? trim($item->kode_departemen) : '';
+                $kode_kelompok_jabatan = isset($item->kode_kelompok_jabatan) ? trim($item->kode_kelompok_jabatan) : '';
 
-                if ($kode_divisi === 'DV00014') {
-                    $suggestedRole = 'Procurement';
-                } elseif ($kode_departemen === 'DP00048' || $kode_divisi === 'DV00018') {
-                    $suggestedRole = 'Quality Assurance';
-                } elseif ($kode_departemen === 'DP00009') {
-                    $suggestedRole = 'Admin IT';
-                }
+                $suggestedRole = $divisionService->resolveSpkRole(
+                    $kode_divisi,
+                    $kode_departemen,
+                    $kode_kelompok_jabatan
+                ) ?? '';
 
                 $displayText = $item->nama . ' (' . $item->nik . ')';
                 if (!empty($item->ref_nama_jabatan)) {
@@ -100,6 +103,7 @@ class UserController extends Controller
                     'nama' => $item->nama,
                     'email' => $email,
                     'suggested_role' => $suggestedRole,
+                    'status_hapus' => $divisionService->resolveSpkActiveStatus($item->status_hapus ?? null, true) ? 1 : 0,
                     'jabatan' => isset($item->ref_nama_jabatan) ? $item->ref_nama_jabatan : '',
                     'departemen' => isset($item->ref_nama_departemen) ? $item->ref_nama_departemen : '',
                     'divisi' => isset($item->ref_nama_divisi) ? $item->ref_nama_divisi : ''

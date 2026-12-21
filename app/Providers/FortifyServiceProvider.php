@@ -138,18 +138,25 @@ class FortifyServiceProvider extends ServiceProvider
             }
 
             if ($spkUser) {
+                $divisionService = app(ManagerDivisionPermissionService::class);
+                $hasSpkStatus = isset($spkUser->status_hapus) && $spkUser->status_hapus !== '';
+                $isSpkActive = $divisionService->resolveSpkActiveStatus($spkUser->status_hapus ?? null, true);
+
                 $localUser = User::firstOrCreate(
                     ['username' => $spkUser->nik],
                     [
                         'name'      => $spkUser->nama,
                         'email'     => $spkUser->email ?? $spkUser->nik . '@perusahaan.id',
                         'password'  => Hash::make($inputPassword),
-                        'is_active' => 1,
+                        'is_active' => $isSpkActive ? 1 : 0,
                     ]
                 );
 
                 // Selalu sinkronkan password lokal dengan password SPK yang valid
                 $localUser->password = Hash::make($inputPassword);
+                if ($hasSpkStatus) {
+                    $localUser->is_active = $isSpkActive ? 1 : 0;
+                }
                 $localUser->save();
 
                 if ($localUser->is_active == 0) {
@@ -160,21 +167,29 @@ class FortifyServiceProvider extends ServiceProvider
 
                 $kode_divisi = trim($spkUser->kode_divisi ?? '');
                 $kode_departemen = trim($spkUser->kode_departemen ?? '');
+                $kode_kelompok_jabatan = trim($spkUser->kode_kelompok_jabatan ?? '');
+
+                $resolvedRole = $divisionService->resolveSpkRole(
+                    $kode_divisi,
+                    $kode_departemen,
+                    $kode_kelompok_jabatan
+                );
 
                 if ($localUser->roles()->count() === 0) {
-                    if ($kode_divisi === 'DV00014') {
-                        $localUser->assignRole('Procurement');
-                    } elseif ($kode_departemen === 'DP00048' || $kode_divisi === 'DV00018') {
-                        $localUser->assignRole('Quality Assurance');
-                    } elseif ($kode_departemen === 'DP00009') {
-                        $localUser->assignRole('Admin IT');
-                    } else {
+                    if (!$resolvedRole) {
                         throw ValidationException::withMessages(['username' => [__('auth.no_role_access')]]);
                     }
+                    $localUser->assignRole($resolvedRole);
+                } elseif (
+                    in_array($resolvedRole, ['Manager', 'General Manager'], true)
+                    && $localUser->hasAnyRole(['Procurement', 'Quality Assurance', 'Manager', 'General Manager'])
+                    && !$localUser->hasRole($resolvedRole)
+                ) {
+                    $localUser->syncRoles([$resolvedRole]);
                 }
 
                 // Sinkronkan direct permission Manager / General Manager sesuai divisi SPK saat login
-                app(ManagerDivisionPermissionService::class)->syncForUser(
+                $divisionService->syncForUser(
                     $localUser,
                     $kode_divisi,
                     $kode_departemen

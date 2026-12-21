@@ -41,6 +41,51 @@ class ManagerDivisionPermissionService
     ];
 
     /**
+     * Tentukan status aktif user dari field status_hapus SPK (1 = aktif, 0 = nonaktif).
+     */
+    public function resolveSpkActiveStatus($statusHapus, bool $default = true): bool
+    {
+        if ($statusHapus === null || $statusHapus === '') {
+            return $default;
+        }
+
+        if (is_bool($statusHapus)) {
+            return $statusHapus;
+        }
+
+        return (int) $statusHapus === 1;
+    }
+
+    /**
+     * Tentukan role aplikasi berdasarkan divisi/departemen & kelompok jabatan SPK.
+     */
+    public function resolveSpkRole(?string $kodeDivisi, ?string $kodeDepartemen, ?string $kodeKelompokJabatan = null): ?string
+    {
+        $div = trim((string) $kodeDivisi);
+        $dept = trim((string) $kodeDepartemen);
+        $kelompok = trim((string) $kodeKelompokJabatan);
+
+        $isProcurement = $div === 'DV00014';
+        $isQa = $dept === 'DP00048' || $div === 'DV00018';
+
+        if ($isProcurement || $isQa) {
+            if ($kelompok === 'KJ00007') {
+                return 'General Manager';
+            }
+            if ($kelompok === 'KJ00006') {
+                return 'Manager';
+            }
+            return $isProcurement ? 'Procurement' : 'Quality Assurance';
+        }
+
+        if ($dept === 'DP00009') {
+            return 'Admin IT';
+        }
+
+        return null;
+    }
+
+    /**
      * Tentukan key divisi berdasarkan kode_divisi / kode_departemen SPK.
      */
     public function resolveDivision(?string $kodeDivisi, ?string $kodeDepartemen): ?string

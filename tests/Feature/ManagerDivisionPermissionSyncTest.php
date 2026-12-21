@@ -193,4 +193,28 @@ class ManagerDivisionPermissionSyncTest extends TestCase
         $procManager->refresh();
         $this->assertFalse($procManager->hasPermissionTo('audit-verify-manager'));
     }
+
+    public function test_resolve_spk_role_maps_kode_kelompok_jabatan_for_manager_and_gm(): void
+    {
+        $service = app(ManagerDivisionPermissionService::class);
+
+        $this->assertSame('Manager', $service->resolveSpkRole('DV00014', null, 'KJ00006'));
+        $this->assertSame('General Manager', $service->resolveSpkRole('DV00014', null, 'KJ00007'));
+        $this->assertSame('Procurement', $service->resolveSpkRole('DV00014', null, 'KJ00001'));
+
+        $this->assertSame('Manager', $service->resolveSpkRole('DV00018', 'DP00048', 'KJ00006'));
+        $this->assertSame('General Manager', $service->resolveSpkRole(null, 'DP00048', 'KJ00007'));
+        $this->assertSame('Quality Assurance', $service->resolveSpkRole('DV00018', 'DP00048', null));
+
+        $this->assertSame('Admin IT', $service->resolveSpkRole(null, 'DP00009', 'KJ00006'));
+        $this->assertNull($service->resolveSpkRole('DV99999', 'DP99999', 'KJ00006'));
+
+        $this->assertTrue($service->resolveSpkActiveStatus(1));
+        $this->assertTrue($service->resolveSpkActiveStatus('1'));
+        $this->assertTrue($service->resolveSpkActiveStatus(true));
+        $this->assertFalse($service->resolveSpkActiveStatus(0));
+        $this->assertFalse($service->resolveSpkActiveStatus('0'));
+        $this->assertFalse($service->resolveSpkActiveStatus(false));
+        $this->assertTrue($service->resolveSpkActiveStatus(null));
+    }
 }
