@@ -40,7 +40,7 @@ class FortifyServiceProvider extends ServiceProvider
                     }
 
                     $intended = redirect()->intended(Fortify::redirects('login'))->getTargetUrl();
-                    $locale = optional($request->user())->locale;
+                    $locale = $request->user()?->locale;
                     $supported = config('laravellocalization.supportedLocales', []);
 
                     if ($locale && array_key_exists($locale, $supported)) {
@@ -195,13 +195,7 @@ class FortifyServiceProvider extends ServiceProvider
                     $kode_departemen
                 );
 
-                // ponytail: Simpan role simulasi ke session jika dipilih untuk testing (seperti pada aplikasi logsheet)
-                $simulatedRole = $request->input('level');
-                if ($simulatedRole) {
-                    session(['simulated_role' => $simulatedRole]);
-                } else {
-                    session()->forget('simulated_role');
-                }
+                $this->applySimulatedRole($request);
 
                 session([
                     'spk_jabatan'    => $spkUser->ref_nama_jabatan ?? null,
@@ -230,20 +224,7 @@ class FortifyServiceProvider extends ServiceProvider
                         ]);
                     }
 
-                    // Sinkronkan direct permission Manager / General Manager sesuai divisi SPK saat login
-                app(ManagerDivisionPermissionService::class)->syncForUser(
-                    $localUser,
-                    $kode_divisi,
-                    $kode_departemen
-                );
-
-                // ponytail: Simpan role simulasi ke session jika dipilih untuk testing (seperti pada aplikasi logsheet)
-                    $simulatedRole = $request->input('level');
-                    if ($simulatedRole) {
-                        session(['simulated_role' => $simulatedRole]);
-                    } else {
-                        session()->forget('simulated_role');
-                    }
+                    $this->applySimulatedRole($request);
 
                     session()->forget(['spk_jabatan', 'spk_departemen', 'spk_divisi']);
 
@@ -253,5 +234,18 @@ class FortifyServiceProvider extends ServiceProvider
 
             return false;
         });
+    }
+
+    /**
+     * Store simulated_role in session when selected during login.
+     */
+    private function applySimulatedRole(Request $request): void
+    {
+        $simulatedRole = $request->input('level');
+        if ($simulatedRole) {
+            session(['simulated_role' => $simulatedRole]);
+        } else {
+            session()->forget('simulated_role');
+        }
     }
 }

@@ -17,8 +17,9 @@ class SecurityHeaders
     public function handle(Request $request, Closure $next)
     {
         $input = $request->all();
-        array_walk_recursive($input, function (&$value) {
-            if (is_string($value)) {
+        $excludedKeys = ['password', 'password_confirmation', 'current_password'];
+        array_walk_recursive($input, function (&$value, $key) use ($excludedKeys): void {
+            if (is_string($value) && !in_array($key, $excludedKeys, true)) {
                 $value = strip_tags($value);
             }
         });

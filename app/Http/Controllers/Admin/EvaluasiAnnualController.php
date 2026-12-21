@@ -46,6 +46,22 @@ class EvaluasiAnnualController extends Controller
             ];
         }
 
+        $qadCodesByVendor = [];
+        $approvedApps = VendorApplication::whereIn('user_id', $vendorIds)
+            ->where('status', VendorApplication::STATUS_APPROVED)
+            ->with('general')
+            ->latest('approved_at')
+            ->get();
+        foreach ($approvedApps as $app) {
+            if (isset($qadCodesByVendor[$app->user_id])) {
+                continue;
+            }
+            $code = trim((string) ($app->qad_supplier_code ?: $app->general?->qad_supplier_code));
+            if ($code !== '') {
+                $qadCodesByVendor[$app->user_id] = $code;
+            }
+        }
+
         $processedCount = 0;
 
         foreach ($vendorIds as $vendorId) {
@@ -54,12 +70,12 @@ class EvaluasiAnnualController extends Controller
                 'year'      => $year,
             ]);
 
-            $qadCode = $qadService->resolveQadSupplierCode((int) $vendorId);
+            $qadCode = $qadCodesByVendor[$vendorId] ?? null;
             $qadSynced = false;
 
             if ($qadCode) {
                 try {
-                    $scores = $qadService->fetchQadScores((int) $vendorId, $year, $settings);
+                    $scores = $qadService->fetchQadScores((int) $vendorId, $year, $settings, $qadCode);
                     $annual->delivery_score_avg = $scores['delivery_score'];
                     $annual->quality_score_avg  = $scores['quality_score'];
                     $annual->quantity_score_avg = $scores['quantity_score'];
@@ -209,9 +225,9 @@ class EvaluasiAnnualController extends Controller
         $names = [];
         foreach ($apps as $app) {
             if (!isset($codes[$app->user_id])) {
-                $codes[$app->user_id] = $app->qad_supplier_code ?: optional($app->general)->qad_supplier_code;
+                $codes[$app->user_id] = $app->qad_supplier_code ?: $app->general?->qad_supplier_code;
             }
-            if (!isset($names[$app->user_id]) && optional($app->general)->nama_perusahaan) {
+            if (!isset($names[$app->user_id]) && $app->general?->nama_perusahaan) {
                 $names[$app->user_id] = $app->general->nama_perusahaan;
             }
         }
@@ -225,7 +241,7 @@ class EvaluasiAnnualController extends Controller
     public function verifyManager(Request $request, $id)
     {
         $annual = VendorAnnualEvaluation::with('vendor')->findOrFail($id);
-        $vendorName = optional($annual->vendor)->name ?: 'Vendor';
+        $vendorName = $annual->vendor?->name ?: 'Vendor';
 
         if (!$this->performVerifyManager($annual, $request->input('notes'))) {
             return redirect()->back()->with('warning', "Evaluasi Tahunan Vendor {$vendorName} sudah diverifikasi atau disahkan sebelumnya.");
@@ -275,7 +291,7 @@ class EvaluasiAnnualController extends Controller
     public function approveGm(Request $request, $id)
     {
         $annual = VendorAnnualEvaluation::with('vendor')->findOrFail($id);
-        $vendorName = optional($annual->vendor)->name ?: 'Vendor';
+        $vendorName = $annual->vendor?->name ?: 'Vendor';
 
         if ($annual->isApproved()) {
             return redirect()->back()->with('warning', "Evaluasi Tahunan Vendor {$vendorName} sudah disahkan sebelumnya.");
@@ -372,7 +388,7 @@ class EvaluasiAnnualController extends Controller
         // 1. Kirim laporan evaluasi otomatis ke vendor via Email
         try {
             if ($annual->vendor && !empty($annual->vendor->email)) {
-                $vendorLocale = optional($annual->vendor)->locale ?: 'en';
+                $vendorLocale = $annual->vendor?->locale ?: 'en';
                 Mail::to($annual->vendor->email)->queue(
                     (new VendorAnnualEvaluationApprovedMail($annual))->locale($vendorLocale)
                 );

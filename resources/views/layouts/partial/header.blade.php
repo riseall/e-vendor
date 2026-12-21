@@ -25,14 +25,15 @@
                     @if (session('simulated_role'))
                         <span class="label label-inline font-weight-bold mr-2 d-none d-sm-inline"
                             style="background-color: #fff8dd; color: #b58105; border: 1px solid #ffe79a; font-size: 11px;">
-                            <i class="fas fa-flask font-size-xs mr-1" style="color: #b58105;"></i>{{ session('simulated_role') }} (Simulasi)
+                            <i class="fas fa-flask font-size-xs mr-1"
+                                style="color: #b58105;"></i>{{ session('simulated_role') }} (Simulasi)
                         </span>
                     @endif
                     <span
                         class="text-dark-75 font-weight-bolder font-size-base d-none d-md-inline mr-3">{{ Auth::user()->name }}</span>
                     <span class="symbol symbol-35 symbol-success">
                         <span
-                            class="symbol-label font-size-h5 font-weight-bold">{{ collect(explode(' ', Auth::user()->name))->take(2)->map(fn($word) => strtoupper($word[0]))->implode('') }}</span>
+                            class="symbol-label font-size-h5 font-weight-bold">{{ collect(preg_split('/\s+/', trim((string) Auth::user()->name)))->filter()->take(2)->map(fn($word) => strtoupper(mb_substr($word, 0, 1)))->implode('') }}</span>
                     </span>
                 </div>
             </div>

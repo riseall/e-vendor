@@ -7,12 +7,7 @@ use App\Models\User;
 
 class VendorRegistrationViewService
 {
-    private VendorFileService $fileService;
-
-    public function __construct(VendorFileService $fileService)
-    {
-        $this->fileService = $fileService;
-    }
+    public function __construct(private readonly VendorFileService $fileService) {}
 
     private const RELATIONS = [
         'general',
@@ -84,7 +79,7 @@ class VendorRegistrationViewService
 
     public function viewData(?VendorApplication $application): array
     {
-        $status = optional($application)->status;
+        $status = $application?->status;
         $revisionNotes = $this->revisionNotes($application);
         $selectedCategories = $application ? $application->getCategoryIds() : [];
 
@@ -99,8 +94,8 @@ class VendorRegistrationViewService
         return [
             'application' => $application,
             'hasDraft' => (bool) $application,
-            'draftStep' => optional($application)->current_step ?: 1,
-            'applicationId' => optional($application)->id,
+            'draftStep' => $application?->current_step ?: 1,
+            'applicationId' => $application?->id,
             'applicationStatus' => $status,
             'isProfileMode' => $isProfileMode,
             'isEditMode' => $isEditMode,
@@ -148,77 +143,66 @@ class VendorRegistrationViewService
 
     private function statusPresentation(?VendorApplication $application): array
     {
-        $status = optional($application)->status;
+        $status = $application?->status;
 
-        switch ($status) {
-            case VendorApplication::STATUS_SUBMITTED:
-                return [
-                    'label' => __('status_awaiting_verification'),
-                    'class' => 'primary',
-                    'description' => __('status_desc_submitted'),
-                ];
-            case VendorApplication::STATUS_NEED_REVISION:
-                return [
-                    'label' => __('status_short_need_revision'),
+        return match ($status) {
+            VendorApplication::STATUS_SUBMITTED => [
+                'label' => __('status_awaiting_verification'),
+                'class' => 'primary',
+                'description' => __('status_desc_submitted'),
+            ],
+            VendorApplication::STATUS_NEED_REVISION => [
+                'label' => __('status_short_need_revision'),
+                'class' => 'warning',
+                'description' => __('status_desc_need_revision'),
+            ],
+            VendorApplication::STATUS_VERIFIED_ADMIN => [
+                'label' => __('status_short_verified_admin'),
+                'class' => 'info',
+                'description' => __('status_desc_verified_admin'),
+            ],
+            VendorApplication::STATUS_VERIFIED => [
+                'label' => __('status_short_verified'),
+                'class' => 'success',
+                'description' => __('status_desc_verified'),
+            ],
+            VendorApplication::STATUS_RISK_ASSESSED => [
+                'label' => __('status_risk_assessed'),
+                'class' => 'info',
+                'description' => __('status_desc_risk_assessed'),
+            ],
+            VendorApplication::STATUS_AUDIT_REQUIRED => [
+                'label' => __('status_audit_required'),
+                'class' => 'warning',
+                'description' => __('status_desc_audit_required'),
+            ],
+            VendorApplication::STATUS_ON_HOLD => [
+                'label' => __('status_on_hold'),
+                'class' => 'warning',
+                'description' => __('status_desc_on_hold'),
+            ],
+            VendorApplication::STATUS_APPROVED => ($application && $application->requalification_reason && !$application->qualification)
+                ? [
+                    'label' => __('status_requalification_triggered'),
                     'class' => 'warning',
-                    'description' => __('status_desc_need_revision'),
-                ];
-            case VendorApplication::STATUS_VERIFIED_ADMIN:
-                return [
-                    'label' => __('status_short_verified_admin'),
-                    'class' => 'info',
-                    'description' => __('status_desc_verified_admin'),
-                ];
-            case VendorApplication::STATUS_VERIFIED:
-                return [
-                    'label' => __('status_short_verified'),
-                    'class' => 'success',
-                    'description' => __('status_desc_verified'),
-                ];
-            case VendorApplication::STATUS_RISK_ASSESSED:
-                return [
-                    'label' => __('status_risk_assessed'),
-                    'class' => 'info',
-                    'description' => __('status_desc_risk_assessed'),
-                ];
-            case VendorApplication::STATUS_AUDIT_REQUIRED:
-                return [
-                    'label' => __('status_audit_required'),
-                    'class' => 'warning',
-                    'description' => __('status_desc_audit_required'),
-                ];
-            case VendorApplication::STATUS_ON_HOLD:
-                return [
-                    'label' => __('status_on_hold'),
-                    'class' => 'warning',
-                    'description' => __('status_desc_on_hold'),
-                ];
-            case VendorApplication::STATUS_APPROVED:
-                if ($application && $application->requalification_reason && !$application->qualification) {
-                    return [
-                        'label' => __('status_requalification_triggered'),
-                        'class' => 'warning',
-                        'description' => __('status_desc_requalification_triggered'),
-                    ];
-                }
-                return [
+                    'description' => __('status_desc_requalification_triggered'),
+                ]
+                : [
                     'label' => __('status_recommended'),
                     'class' => 'success',
                     'description' => __('status_desc_approved'),
-                ];
-            case VendorApplication::STATUS_REJECTED:
-                return [
-                    'label' => __('status_short_rejected'),
-                    'class' => 'danger',
-                    'description' => __('status_desc_rejected'),
-                ];
-            default:
-                return [
-                    'label' => __('draft'),
-                    'class' => 'secondary',
-                    'description' => __('status_desc_draft'),
-                ];
-        }
+                ],
+            VendorApplication::STATUS_REJECTED => [
+                'label' => __('status_short_rejected'),
+                'class' => 'danger',
+                'description' => __('status_desc_rejected'),
+            ],
+            default => [
+                'label' => __('draft'),
+                'class' => 'secondary',
+                'description' => __('status_desc_draft'),
+            ],
+        };
     }
 
     private function draftData(?VendorApplication $application): array
@@ -294,7 +278,7 @@ class VendorRegistrationViewService
 
     private function revisionNotes(?VendorApplication $application): array
     {
-        return collect(optional($application)->revision_notes ?: [])
+        return collect($application?->revision_notes ?: [])
             ->mapWithKeys(function ($revision) {
                 $field = $revision['field'] ?? null;
 
@@ -348,7 +332,7 @@ class VendorRegistrationViewService
         ];
 
         // Specific / product field check
-        if (strpos($fieldKey, 'products.') === 0) {
+        if (str_starts_with($fieldKey, 'products.')) {
             $prefix = __('product_list');
             return $prefix . ' - ' . $rawLabel;
         }

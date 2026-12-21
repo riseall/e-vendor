@@ -12,12 +12,7 @@ use Illuminate\Http\Request;
 
 class EvaluasiVendorController extends Controller
 {
-    protected $qadService;
-
-    public function __construct(QadEvaluationService $qadService)
-    {
-        $this->qadService = $qadService;
-    }
+    public function __construct(protected QadEvaluationService $qadService) {}
 
     /**
      * Halaman Utama Evaluasi Kinerja Tahunan Vendor
@@ -38,8 +33,8 @@ class EvaluasiVendorController extends Controller
             ->get()
             ->map(function ($user) use ($approvedApplications) {
                 $app = $approvedApplications->get($user->id);
-                $user->qad_supplier_code = $app ? ($app->qad_supplier_code ?: optional($app->general)->qad_supplier_code) : null;
-                $user->company_name = ($app && optional($app->general)->nama_perusahaan)
+                $user->qad_supplier_code = $app ? ($app->qad_supplier_code ?: $app->general?->qad_supplier_code) : null;
+                $user->company_name = ($app && $app->general?->nama_perusahaan)
                     ? $app->general->nama_perusahaan
                     : $user->name;
                 return $user;

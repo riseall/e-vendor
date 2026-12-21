@@ -8,18 +8,13 @@ use Illuminate\Http\Request;
 
 class LogSuccessfulLogin
 {
-    protected $request;
-
     /**
      * Create the event listener.
      *
      * @param  \Illuminate\Http\Request  $request
      * @return void
      */
-    public function __construct(Request $request)
-    {
-        $this->request = $request;
-    }
+    public function __construct(private readonly Request $request) {}
 
     /**
      * Handle the event.

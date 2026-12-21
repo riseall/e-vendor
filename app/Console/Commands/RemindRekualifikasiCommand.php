@@ -95,12 +95,12 @@ class RemindRekualifikasiCommand extends Command
                 'ip_address'     => '127.0.0.1',
                 'metadata'       => [
                     'days_remaining' => $daysRemaining,
-                    'vendor_email'   => optional($app->user)->email,
+                    'vendor_email'   => $app->user?->email,
                 ],
             ]);
 
             $remindedCount++;
-            $this->info("Reminder rekualifikasi berhasil dikirim ke vendor: " . optional($app->user)->email . " (App ID: {$app->id})");
+            $this->info("Reminder rekualifikasi berhasil dikirim ke vendor: " . $app->user?->email . " (App ID: {$app->id})");
         }
 
         $this->info("Proses reminder selesai. Total reminder terkirim: {$remindedCount}");

@@ -41,16 +41,10 @@ class ProcurementVerificationController extends Controller
         'verificationItems.verifier',
     ];
 
-    private ProcurementVerificationService $verificationService;
-    private VendorApplicationNotificationService $notificationService;
-
     public function __construct(
-        ProcurementVerificationService $verificationService,
-        VendorApplicationNotificationService $notificationService
-    ) {
-        $this->verificationService = $verificationService;
-        $this->notificationService = $notificationService;
-    }
+        private readonly ProcurementVerificationService $verificationService,
+        private readonly VendorApplicationNotificationService $notificationService
+    ) {}
 
     public function index(Request $request): View
     {

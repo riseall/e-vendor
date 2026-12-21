@@ -105,7 +105,7 @@ class VendorApplicationNotificationService
         if ($application->status === VendorApplication::STATUS_VERIFIED_ADMIN) {
             $application->loadMissing('verifier');
             $deadline = app(ProcurementVerificationService::class)->verificationDeadline($application);
-            $verifierName = optional($application->verifier)->name;
+            $verifierName = $application->verifier?->name;
 
             $mail = new VendorApplicationAwaitingManagerApproval(
                 $application,
@@ -310,8 +310,8 @@ class VendorApplicationNotificationService
         $reasonLabel = VendorApplication::REASON_LABELS[$reason] ?? $reason;
 
         $recipients = array_filter([
-            optional($application->user)->email,
-            optional($application->general)->email_perusahaan,
+            $application->user?->email,
+            $application->general?->email_perusahaan,
         ]);
 
         $this->queue(
@@ -387,7 +387,7 @@ class VendorApplicationNotificationService
         // Untuk vendor: ambil dari user->locale ?: 'en' (default fallback vendor: en)
         // Untuk internal staff: default 'id'
         $targetLocale = $locale ?: ($this->isVendorTrigger($trigger)
-            ? (optional($application->user)->locale ?: 'en')
+            ? ($application->user?->locale ?: 'en')
             : 'id');
 
         $mail->locale($targetLocale);
@@ -405,7 +405,7 @@ class VendorApplicationNotificationService
 
     private function isVendorTrigger(string $trigger): bool
     {
-        return strpos($trigger, '_vendor') !== false
+        return str_contains($trigger, '_vendor')
             || in_array($trigger, ['need_revision', 'verified_manual', 'requalification_triggered'], true);
     }
 

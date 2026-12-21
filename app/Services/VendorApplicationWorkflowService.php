@@ -26,7 +26,7 @@ class VendorApplicationWorkflowService
 
         VendorApplicationActivityLog::create([
             'application_id' => $application->id,
-            'user_id' => optional($actor)->id,
+            'user_id' => $actor?->id,
             'action' => $action,
             'status_before' => $previousStatus,
             'status_after' => $status,
@@ -45,7 +45,7 @@ class VendorApplicationWorkflowService
     ): void {
         VendorApplicationActivityLog::create([
             'application_id' => $application->id,
-            'user_id' => optional($actor)->id,
+            'user_id' => $actor?->id,
             'action' => $action,
             'status_before' => $application->status,
             'status_after' => $application->status,

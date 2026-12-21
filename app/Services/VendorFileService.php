@@ -48,7 +48,7 @@ class VendorFileService
             'mime_type' => $file->getMimeType(),
             'file_size' => $file->getSize(),
             'is_current' => true,
-            'uploaded_by' => optional($uploader)->id,
+            'uploaded_by' => $uploader?->id,
         ]);
 
         return $path;
@@ -124,7 +124,7 @@ class VendorFileService
 
         return Storage::disk($disk)->response(
             $path,
-            optional($version)->original_name ?: basename($path),
+            $version?->original_name ?: basename($path),
             ['Content-Disposition' => 'inline']
         );
     }
@@ -142,7 +142,7 @@ class VendorFileService
                     'size' => $file->file_size,
                     'is_current' => $file->is_current,
                     'uploaded_at' => $file->created_at,
-                    'uploaded_by' => optional($file->uploader)->name,
+                    'uploaded_by' => $file->uploader?->name,
                     'url' => $this->url($application, $file->file_path),
                 ];
             });

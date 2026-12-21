@@ -20,7 +20,7 @@ class CleanStaleVendorApplicationDrafts extends Command
             ->chunkById(100, function ($applications) use ($workflowService, &$deleted) {
                 foreach ($applications as $application) {
                     $workflowService->record($application, 'stale_draft_soft_deleted', null, [
-                        'last_updated_at' => optional($application->updated_at)->toIso8601String(),
+                        'last_updated_at' => $application->updated_at?->toIso8601String(),
                     ]);
                     $application->delete();
                     $deleted++;

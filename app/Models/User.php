@@ -51,18 +51,15 @@ class User extends Authenticatable
 
     /**
      * Get simulated role from session if available.
-     * // ponytail: Cek simulated_role di session untuk simulasi testing semua role (seperti pada aplikasi logsheet).
-     *
-     * @return string|null
      */
-    public function getSimulatedRole()
+    public function getSimulatedRole(): ?string
     {
         try {
             if (function_exists('session') && session()->has('simulated_role')) {
                 $simulated = session('simulated_role');
                 return !empty($simulated) ? (string) $simulated : null;
             }
-        } catch (\Throwable $e) {
+        } catch (\Throwable) {
             // Abaikan jika session tidak tersedia
         }
 

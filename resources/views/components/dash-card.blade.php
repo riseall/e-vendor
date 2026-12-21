@@ -10,18 +10,16 @@
 @php
     $statType = $type;
     if ($color && $type === 'primary') {
-        if (strpos($color, 'success') !== false) {
-            $statType = 'success';
-        } elseif (strpos($color, 'warning') !== false) {
-            $statType = 'warning';
-        } elseif (strpos($color, 'danger') !== false) {
-            $statType = 'danger';
-        } elseif (strpos($color, 'info') !== false) {
-            $statType = 'info';
-        }
+        $statType = match (true) {
+            str_contains($color, 'success') => 'success',
+            str_contains($color, 'warning') => 'warning',
+            str_contains($color, 'danger') => 'danger',
+            str_contains($color, 'info') => 'info',
+            default => $statType,
+        };
     }
 
-    $iconClass = strpos($icon, 'text-') === false ? $icon . ' text-white' : $icon;
+    $iconClass = !str_contains($icon, 'text-') ? $icon . ' text-white' : $icon;
 @endphp
 
 <div class="{{ $col }}">

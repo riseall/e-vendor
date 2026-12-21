@@ -19,19 +19,11 @@ class ProcurementVerificationService
         VendorApplication::STATUS_VERIFIED,
     ];
 
-    private VendorApplicationDeadlineService $deadlineService;
-    private VendorApplicationWorkflowService $workflowService;
-    private VendorFileService $fileService;
-
     public function __construct(
-        VendorApplicationDeadlineService $deadlineService,
-        VendorApplicationWorkflowService $workflowService,
-        VendorFileService $fileService
-    ) {
-        $this->deadlineService = $deadlineService;
-        $this->workflowService = $workflowService;
-        $this->fileService = $fileService;
-    }
+        private readonly VendorApplicationDeadlineService $deadlineService,
+        private readonly VendorApplicationWorkflowService $workflowService,
+        private readonly VendorFileService $fileService
+    ) {}
 
     public function managerVerifyApplication(VendorApplication $application, ?string $managerNote): void
     {
@@ -1028,7 +1020,7 @@ class ProcurementVerificationService
         return [
             'field' => $field,
             'label' => $label,
-            'value' => optional($document)->original_name ?: $label,
+            'value' => $document?->original_name ?: $label,
             'url' => $document ? $this->fileService->url($application, $document->file_path) : null,
             'is_document' => true,
         ];

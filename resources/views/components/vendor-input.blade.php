@@ -54,7 +54,10 @@
             $appModel = null;
             if ($application instanceof \App\Models\VendorApplication) {
                 $appModel = $application;
-            } elseif (isset($__data['application']) && $__data['application'] instanceof \App\Models\VendorApplication) {
+            } elseif (
+                isset($__data['application']) &&
+                $__data['application'] instanceof \App\Models\VendorApplication
+            ) {
                 $appModel = $__data['application'];
             } elseif (isset($__data['app']) && $__data['app'] instanceof \App\Models\VendorApplication) {
                 $appModel = $__data['app'];
@@ -64,7 +67,7 @@
                 $appModel = $app;
             }
 
-            $fileUrl = ($appModel && $value) ? app(\App\Services\VendorFileService::class)->url($appModel, $value) : '';
+            $fileUrl = $appModel && $value ? app(\App\Services\VendorFileService::class)->url($appModel, $value) : '';
         @endphp
 
         @if ($value && !$readonly)
@@ -73,10 +76,9 @@
                     ✓ {{ __('file_saved') }}
                 </span>
                 @if ($fileUrl)
-                    <button type="button"
-                        data-url="{{ $fileUrl }}"
-                        class="btn btn-xs btn-light-success btn-icon btn-preview-doc ml-1"
-                        title="{{ __('view') }}" style="width:20px; height:20px; min-width:20px; line-height:20px; flex-shrink:0;">
+                    <button type="button" data-url="{{ $fileUrl }}"
+                        class="btn btn-xs btn-light-success btn-icon btn-preview-doc ml-1" title="{{ __('view') }}"
+                        style="width:20px; height:20px; min-width:20px; line-height:20px; flex-shrink:0;">
                         <i class="fas fa-eye" style="font-size:10px;"></i>
                     </button>
                 @endif
@@ -87,15 +89,14 @@
                 $cleanFileName = preg_replace('/^\d+_\d+_|^\d+_/', '', $cleanFileName);
             @endphp
             <div class="input-group input-group-sm">
-                <input type="text" class="form-control form-control-sm form-control-solid font-size-xs text-dark-75 text-truncate font-weight-bold"
+                <input type="text"
+                    class="form-control form-control-sm form-control-solid font-size-xs text-dark-75 text-truncate font-weight-bold"
                     readonly disabled value="{{ $cleanFileName }}" title="{{ $cleanFileName }}">
                 @if ($fileUrl)
                     <div class="input-group-append">
-                        <button type="button"
-                            data-url="{{ $fileUrl }}"
+                        <button type="button" data-url="{{ $fileUrl }}"
                             data-title="{{ $label ? strip_tags($label) : $cleanFileName }}"
-                            class="btn btn-sm btn-light-success btn-icon btn-preview-doc"
-                            title="{{ __('view') }}">
+                            class="btn btn-sm btn-light-success btn-icon btn-preview-doc" title="{{ __('view') }}">
                             <i class="fas fa-eye font-size-xs"></i>
                         </button>
                     </div>
@@ -113,7 +114,7 @@
                 </div>
             @endif
             @php
-                $isDatepicker = strpos($attributes->get('class', ''), 'datepicker') !== false || $type === 'date';
+                $isDatepicker = str_contains((string) $attributes->get('class', ''), 'datepicker') || $type === 'date';
                 $defaultPlaceholder = $isDatepicker ? __('select_date') . '...' : '';
                 $finalPlaceholder = $placeholder ?: $defaultPlaceholder;
             @endphp

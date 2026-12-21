@@ -107,35 +107,7 @@ class QuestionnaireFormController extends Controller
         $data['is_active'] = $request->has('is_active') ? true : false;
         $data['created_by'] = Auth::id();
 
-        // Format dwibahasa (ID & EN) dalam JSON
-        $sectionEn = trim($request->input('section_en', ''));
-        $data['section'] = json_encode([
-            'id' => trim($data['section']),
-            'en' => $sectionEn,
-        ]);
-
-        $questionEn = trim($request->input('question_en', ''));
-        $data['question'] = json_encode([
-            'id' => trim($data['question']),
-            'en' => $questionEn,
-        ]);
-
-        if (!empty($data['options'])) {
-            $optsId = array_values(array_filter(array_map('trim', explode("\n", $data['options']))));
-            $optsEnRaw = $request->input('options_en');
-            $optsEn = !empty($optsEnRaw)
-                ? array_values(array_filter(array_map('trim', explode("\n", $optsEnRaw))))
-                : [];
-
-            $data['options'] = [
-                'id' => $optsId,
-                'en' => $optsEn,
-            ];
-        } else {
-            $data['options'] = null;
-        }
-
-        unset($data['section_en'], $data['question_en'], $data['options_en']);
+        $data = $this->prepareBilingualQuestionFields($request, $data);
 
         VendorAuditQuestionTemplate::create($data);
 
@@ -162,24 +134,32 @@ class QuestionnaireFormController extends Controller
         $data['is_required'] = $request->has('is_required') ? true : false;
         $data['is_active'] = $request->has('is_active') ? true : false;
 
-        // Format dwibahasa (ID & EN) dalam JSON
-        $sectionEn = trim($request->input('section_en', ''));
+        $data = $this->prepareBilingualQuestionFields($request, $data);
+
+        $question->update($data);
+
+        return redirect()->route('questionnaire-form.questions', $form->id)->with('success', 'Pertanyaan berhasil diperbarui.');
+    }
+
+    private function prepareBilingualQuestionFields(Request $request, array $data): array
+    {
+        $sectionEn = trim((string) $request->input('section_en', ''));
         $data['section'] = json_encode([
-            'id' => trim($data['section']),
+            'id' => trim((string) $data['section']),
             'en' => $sectionEn,
         ]);
 
-        $questionEn = trim($request->input('question_en', ''));
+        $questionEn = trim((string) $request->input('question_en', ''));
         $data['question'] = json_encode([
-            'id' => trim($data['question']),
+            'id' => trim((string) $data['question']),
             'en' => $questionEn,
         ]);
 
         if (!empty($data['options'])) {
-            $optsId = array_values(array_filter(array_map('trim', explode("\n", $data['options']))));
+            $optsId = array_values(array_filter(array_map('trim', explode("\n", (string) $data['options']))));
             $optsEnRaw = $request->input('options_en');
             $optsEn = !empty($optsEnRaw)
-                ? array_values(array_filter(array_map('trim', explode("\n", $optsEnRaw))))
+                ? array_values(array_filter(array_map('trim', explode("\n", (string) $optsEnRaw))))
                 : [];
 
             $data['options'] = [
@@ -192,9 +172,7 @@ class QuestionnaireFormController extends Controller
 
         unset($data['section_en'], $data['question_en'], $data['options_en']);
 
-        $question->update($data);
-
-        return redirect()->route('questionnaire-form.questions', $form->id)->with('success', 'Pertanyaan berhasil diperbarui.');
+        return $data;
     }
 
     public function destroyQuestion(VendorAuditQuestionnaireForm $form, VendorAuditQuestionTemplate $question)
@@ -220,10 +198,10 @@ class QuestionnaireFormController extends Controller
             $order = 1;
             foreach ($rows as $row) {
                 // Ensure array keys exist since empty cells might not be set depending on the parser
-                $sectionId = isset($row['section']) ? trim($row['section']) : '';
-                $sectionEn = isset($row['section_en']) ? trim($row['section_en']) : '';
-                $questionId = isset($row['question']) ? trim($row['question']) : '';
-                $questionEn = isset($row['question_en']) ? trim($row['question_en']) : '';
+                $sectionId = isset($row['section']) ? trim((string) $row['section']) : '';
+                $sectionEn = isset($row['section_en']) ? trim((string) $row['section_en']) : '';
+                $questionId = isset($row['question']) ? trim((string) $row['question']) : '';
+                $questionEn = isset($row['question_en']) ? trim((string) $row['question_en']) : '';
 
                 if (empty($sectionId) || empty($questionId)) continue;
 
@@ -239,9 +217,9 @@ class QuestionnaireFormController extends Controller
 
                 $options = null;
                 if (!empty($row['options'])) {
-                    $optsId = array_values(array_filter(array_map('trim', explode(',', $row['options']))));
+                    $optsId = array_values(array_filter(array_map('trim', explode(',', (string) $row['options']))));
                     $optsEn = !empty($row['options_en'])
-                        ? array_values(array_filter(array_map('trim', explode(',', $row['options_en']))))
+                        ? array_values(array_filter(array_map('trim', explode(',', (string) $row['options_en']))))
                         : [];
 
                     $options = [

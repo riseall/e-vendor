@@ -163,7 +163,7 @@
         {{-- Kolom 4: Dokumen & Sertifikasi --}}
         <td class="align-middle">
             @php
-                $isBahanKemas = strpos($id, 'KEMAS-') === 0 || (($data['product_type'] ?? '') === 'kemas');
+                $isBahanKemas = str_starts_with((string) $id, 'KEMAS-') || (($data['product_type'] ?? '') === 'kemas');
                 $summaryDocs = array_filter([
                     !empty($data['file_surat_path']) ? [__('agency_letter'), 'primary', 'fas fa-file-alt text-primary'] : null,
                     (!$isBahanKemas && !empty($data['gmp_file_path'])) ? ['GMP', 'info', 'fas fa-microscope text-info'] : null,

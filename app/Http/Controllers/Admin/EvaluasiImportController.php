@@ -54,7 +54,7 @@ class EvaluasiImportController extends Controller
             // Pemetaan ketat: HANYA berdasarkan Supplier Code QAD
             $vendorMapByCode = [];
             foreach ($approvedApplications as $app) {
-                $code = trim((string) ($app->qad_supplier_code ?: optional($app->general)->qad_supplier_code));
+                $code = trim((string) ($app->qad_supplier_code ?: $app->general?->qad_supplier_code));
                 if ($code !== '' && !isset($vendorMapByCode[strtolower($code)])) {
                     $vendorMapByCode[strtolower($code)] = $app->user_id;
                 }

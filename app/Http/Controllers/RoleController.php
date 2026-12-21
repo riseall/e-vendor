@@ -32,34 +32,23 @@ class RoleController extends Controller
 
         foreach ($permissions as $permission) {
             $name = $permission->name;
-            if (strpos($name, 'user-') === 0) {
-                $grouped['User Management'][] = $permission;
-            } elseif (strpos($name, 'role-') === 0) {
-                $grouped['Master Role & Permission'][] = $permission;
-            } elseif (strpos($name, 'verifikasi-') === 0) {
-                $grouped['Verifikasi Pendaftaran'][] = $permission;
-            } elseif (strpos($name, 'qa-risk-') === 0) {
-                $grouped['QA Risk Assessment'][] = $permission;
-            } elseif (strpos($name, 'audit-') === 0) {
-                $grouped['Audit Vendor'][] = $permission;
-            } elseif (strpos($name, 'rekualifikasi-') === 0) {
-                $grouped['Rekualifikasi Vendor'][] = $permission;
-            } elseif (strpos($name, 'questionnaire-') === 0) {
-                $grouped['Master Questionnaire'][] = $permission;
-            } elseif (strpos($name, 'evaluasi-') === 0) {
-                $grouped['Evaluasi Vendor'][] = $permission;
-            } elseif (strpos($name, 'supplier-') === 0) {
-                $grouped['Supplier Terekomendasi'][] = $permission;
-            } elseif (strpos($name, 'notify-') === 0) {
-                $grouped['Notifikasi Email'][] = $permission;
-            } else {
-                $grouped['Lainnya'][] = $permission;
-            }
+            $groupName = match (true) {
+                str_starts_with($name, 'user-') => 'User Management',
+                str_starts_with($name, 'role-') => 'Master Role & Permission',
+                str_starts_with($name, 'verifikasi-') => 'Verifikasi Pendaftaran',
+                str_starts_with($name, 'qa-risk-') => 'QA Risk Assessment',
+                str_starts_with($name, 'audit-') => 'Audit Vendor',
+                str_starts_with($name, 'rekualifikasi-') => 'Rekualifikasi Vendor',
+                str_starts_with($name, 'questionnaire-') => 'Master Questionnaire',
+                str_starts_with($name, 'evaluasi-') => 'Evaluasi Vendor',
+                str_starts_with($name, 'supplier-') => 'Supplier Terekomendasi',
+                str_starts_with($name, 'notify-') => 'Notifikasi Email',
+                default => 'Lainnya',
+            };
+            $grouped[$groupName][] = $permission;
         }
 
-        return array_filter($grouped, function ($items) {
-            return !empty($items);
-        });
+        return array_filter($grouped, fn($items) => !empty($items));
     }
 
     /**

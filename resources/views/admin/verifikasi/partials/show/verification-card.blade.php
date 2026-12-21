@@ -432,11 +432,12 @@
                                                                     dilampirkan</span>
                                                             </div>
                                                         @elseif (!empty($row['value']) && $row['value'] !== '-')
-                                                            @if (strlen($row['value']) > 100)
+                                                            @php $displayText = strip_tags((string) $row['value']); @endphp
+                                                            @if (strlen($displayText) > 100)
                                                                 <div class="verif-text-multiline">
-                                                                    {!! nl2br(e(strip_tags($row['value']))) !!}</div>
+                                                                    {!! nl2br(e($displayText)) !!}</div>
                                                             @else
-                                                                <div class="verif-text-single">{!! strip_tags($row['value']) !!}
+                                                                <div class="verif-text-single">{{ $displayText }}
                                                                 </div>
                                                             @endif
                                                         @else

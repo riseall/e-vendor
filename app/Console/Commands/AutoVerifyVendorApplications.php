@@ -14,20 +14,12 @@ class AutoVerifyVendorApplications extends Command
 
     protected $description = 'Automatically verify submitted vendor applications after 10 calendar days.';
 
-    private VendorApplicationNotificationService $notificationService;
-    private VendorApplicationDeadlineService $deadlineService;
-    private VendorApplicationWorkflowService $workflowService;
-
     public function __construct(
-        VendorApplicationNotificationService $notificationService,
-        VendorApplicationDeadlineService $deadlineService,
-        VendorApplicationWorkflowService $workflowService
+        private readonly VendorApplicationNotificationService $notificationService,
+        private readonly VendorApplicationDeadlineService $deadlineService,
+        private readonly VendorApplicationWorkflowService $workflowService
     ) {
         parent::__construct();
-
-        $this->notificationService = $notificationService;
-        $this->deadlineService = $deadlineService;
-        $this->workflowService = $workflowService;
     }
 
     public function handle(): int
