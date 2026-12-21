@@ -1,10 +1,21 @@
 @php
     $tableMode = isset($tableMode) ? $tableMode : 'monitoring';
     $canSyncQad = $tableMode === 'monitoring' && auth()->check() && auth()->user()->can('evaluasi-create');
+    $canBulkVerifyManager = $tableMode === 'approval' && auth()->check() && auth()->user()->can('evaluasi-verify-manager');
+    $canBulkApproveGm = $tableMode === 'approval' && auth()->check() && auth()->user()->can('evaluasi-approve-gm');
+    $canBulkApprove = $canBulkVerifyManager || $canBulkApproveGm;
     $vendorCodesMap = isset($vendorCodes) ? $vendorCodes : [];
     $vendorNamesMap = isset($vendorNames) ? $vendorNames : [];
-    $colCount = 6 + ($tableMode === 'approval' ? 1 : 0) + ($canSyncQad ? 1 : 0);
-    $nonOrderableTargets = $tableMode === 'approval' || $canSyncQad ? [0, -1] : [0];
+    $colCount = 6 + ($tableMode === 'approval' ? 1 : 0) + ($canSyncQad ? 1 : 0) + ($canBulkApprove ? 1 : 0);
+    if ($canBulkApprove) {
+        $nonOrderableTargets = [0, 1, -1];
+    } elseif ($tableMode === 'approval' || $canSyncQad) {
+        $nonOrderableTargets = [0, -1];
+    } else {
+        $nonOrderableTargets = [0];
+    }
+    $defaultOrderCol = $canBulkApprove ? 2 : 1;
+    $noColIdx = $canBulkApprove ? 1 : 0;
 
     if ($tableMode === 'monitoring' && isset($vendors)) {
         $vendorRows = $vendors->map(function ($v) use ($annualEvaluations) {
@@ -46,10 +57,62 @@
     }
 @endphp
 
+@if ($canBulkApprove)
+    <div class="d-flex align-items-center justify-content-between flex-wrap mb-4 px-4 py-3 bg-light rounded border"
+        id="bulkApprovalToolbar" style="gap: 0.75rem;">
+        <div class="text-muted font-size-sm">
+            <i class="fas fa-check-square text-primary mr-1"></i>
+            <span id="bulkSelectedSummary">Pilih satu atau beberapa baris untuk approval massal.</span>
+        </div>
+        <div class="d-flex align-items-center flex-wrap" style="gap: 0.5rem;">
+            @if ($canBulkVerifyManager)
+                <form action="{{ route('admin.evaluasi.annual.bulk-verify-manager') }}" method="POST"
+                    class="d-inline js-swal-confirm js-bulk-approval-form" data-stage="manager"
+                    data-swal-title="Verifikasi Massal (Manager)?"
+                    data-swal-text="Verifikasi evaluasi tahunan terpilih sebagai Manager Pengadaan?"
+                    data-swal-icon="question" data-swal-confirm-text="Ya, Verifikasi"
+                    data-swal-confirm-class="btn btn-primary font-weight-bold">
+                    @csrf
+                    <div class="js-bulk-ids"></div>
+                    <button type="submit" class="btn btn-primary btn-sm font-weight-bold js-bulk-submit"
+                        data-stage="manager" disabled>
+                        <i class="fas fa-check mr-1"></i> Verifikasi Terpilih (<span
+                            class="js-bulk-count" data-stage="manager">0</span>)
+                    </button>
+                </form>
+            @endif
+            @if ($canBulkApproveGm)
+                <form action="{{ route('admin.evaluasi.annual.bulk-approve-gm') }}" method="POST"
+                    class="d-inline js-swal-confirm js-bulk-approval-form" data-stage="gm"
+                    data-swal-title="Sahkan Massal (GM)?"
+                    data-swal-text="Sahkan evaluasi tahunan terpilih sebagai GM Pengadaan? Laporan akan otomatis terkirim ke vendor."
+                    data-swal-icon="question" data-swal-confirm-text="Ya, Sahkan"
+                    data-swal-confirm-class="btn btn-success font-weight-bold">
+                    @csrf
+                    <div class="js-bulk-ids"></div>
+                    <button type="submit" class="btn btn-success btn-sm font-weight-bold js-bulk-submit"
+                        data-stage="gm" disabled>
+                        <i class="fas fa-file-signature mr-1"></i> Sahkan Terpilih (<span
+                            class="js-bulk-count" data-stage="gm">0</span>)
+                    </button>
+                </form>
+            @endif
+        </div>
+    </div>
+@endif
+
 <div class="table-responsive">
     <table class="table tbl-vendor table-borderless table-hover w-100" id="tableAnnual">
         <thead>
             <tr>
+                @if ($canBulkApprove)
+                    <th width="36" class="text-center" style="min-width: 36px;">
+                        <label class="checkbox checkbox-single checkbox-primary mb-0" title="Pilih semua yang dapat diproses">
+                            <input type="checkbox" id="checkAllApproval">
+                            <span></span>
+                        </label>
+                    </th>
+                @endif
                 <th width="45" class="text-center" style="min-width: 40px;">No</th>
                 <th style="min-width: 220px;">Nama Vendor</th>
                 <th class="text-center" style="min-width: 260px;">Rincian Aspek (QAD & QA)</th>
@@ -78,6 +141,29 @@
                         ->implode('');
                 @endphp
                 <tr data-vendor-id="{{ $row->vendor_id }}">
+                    @if ($canBulkApprove)
+                        @php
+                            $rowStage = null;
+                            if ($ann) {
+                                if ($canBulkVerifyManager && $ann->isDraft()) {
+                                    $rowStage = 'manager';
+                                } elseif ($canBulkApproveGm && $ann->isVerifiedManager()) {
+                                    $rowStage = 'gm';
+                                }
+                            }
+                        @endphp
+                        <td class="text-center align-middle">
+                            @if ($rowStage)
+                                <label class="checkbox checkbox-single checkbox-primary mb-0">
+                                    <input type="checkbox" class="js-approval-check"
+                                        value="{{ $ann->id }}" data-stage="{{ $rowStage }}">
+                                    <span></span>
+                                </label>
+                            @else
+                                <span class="text-muted">-</span>
+                            @endif
+                        </td>
+                    @endif
                     <td class="text-center align-middle font-weight-bold text-muted">
                         {{ $loop->iteration }}
                     </td>
@@ -297,14 +383,14 @@
                         [10, 25, 50, 100, "Semua"]
                     ],
                     order: [
-                        [1, 'asc']
+                        [{{ $defaultOrderCol }}, 'asc']
                     ],
                     columnDefs: [{
                             targets: {!! json_encode($nonOrderableTargets) !!},
                             orderable: false
                         },
                         {
-                            targets: [0],
+                            targets: [{{ $noColIdx }}],
                             width: '40px'
                         }
                     ],
@@ -320,6 +406,87 @@
                 $('#tableAnnual_length select').addClass(
                     'custom-select custom-select-sm form-control form-control-sm');
             }, 100);
+
+            @if ($canBulkApprove)
+                function getApprovalCheckboxes(onlyApplied) {
+                    if (dtAnnual) {
+                        return dtAnnual.$('.js-approval-check', onlyApplied ? { search: 'applied' } : undefined);
+                    }
+                    return $('.js-approval-check');
+                }
+
+                function refreshBulkApprovalState() {
+                    var allChecks = getApprovalCheckboxes(false);
+                    var mgrCount = 0;
+                    var gmCount = 0;
+                    var checkedTotal = 0;
+
+                    allChecks.each(function() {
+                        if (this.checked) {
+                            checkedTotal++;
+                            if ($(this).data('stage') === 'manager') mgrCount++;
+                            if ($(this).data('stage') === 'gm') gmCount++;
+                        }
+                    });
+
+                    $('.js-bulk-count[data-stage="manager"]').text(mgrCount);
+                    $('.js-bulk-submit[data-stage="manager"]').prop('disabled', mgrCount === 0);
+
+                    $('.js-bulk-count[data-stage="gm"]').text(gmCount);
+                    $('.js-bulk-submit[data-stage="gm"]').prop('disabled', gmCount === 0);
+
+                    if (checkedTotal > 0) {
+                        $('#bulkSelectedSummary').html('<strong>' + checkedTotal + '</strong> evaluasi dipilih.');
+                    } else {
+                        $('#bulkSelectedSummary').text('Pilih satu atau beberapa baris untuk approval massal.');
+                    }
+
+                    var appliedChecks = getApprovalCheckboxes(true);
+                    var appliedChecked = 0;
+                    appliedChecks.each(function() {
+                        if (this.checked) appliedChecked++;
+                    });
+                    var checkAllEl = document.getElementById('checkAllApproval');
+                    if (checkAllEl) {
+                        checkAllEl.checked = appliedChecks.length > 0 && appliedChecked === appliedChecks.length;
+                        checkAllEl.indeterminate = appliedChecked > 0 && appliedChecked < appliedChecks.length;
+                    }
+                }
+
+                $('#checkAllApproval').on('change', function() {
+                    var isChecked = this.checked;
+                    getApprovalCheckboxes(true).each(function() {
+                        this.checked = isChecked;
+                    });
+                    refreshBulkApprovalState();
+                });
+
+                $(document).on('change', '.js-approval-check', function() {
+                    refreshBulkApprovalState();
+                });
+
+                $(document).on('click', '.js-bulk-submit', function() {
+                    var stage = $(this).data('stage');
+                    var form = $(this).closest('form');
+                    var container = form.find('.js-bulk-ids').empty();
+                    var selectedIds = [];
+
+                    getApprovalCheckboxes(false).each(function() {
+                        if (this.checked && $(this).data('stage') === stage) {
+                            selectedIds.push(this.value);
+                            container.append('<input type="hidden" name="ids[]" value="' + this.value + '">');
+                        }
+                    });
+
+                    if (stage === 'manager') {
+                        form.attr('data-swal-text', 'Verifikasi ' + selectedIds.length + ' evaluasi tahunan terpilih sebagai Manager Pengadaan?');
+                    } else {
+                        form.attr('data-swal-text', 'Sahkan ' + selectedIds.length + ' evaluasi tahunan terpilih sebagai GM Pengadaan? Laporan akan otomatis terkirim ke vendor.');
+                    }
+                });
+
+                refreshBulkApprovalState();
+            @endif
 
             @if ($canSyncQad)
                 function applySyncedRow(row, annual) {

@@ -427,4 +427,58 @@ class EvaluasiApprovalMenuTest extends TestCase
         $this->assertStringContainsString($expectedUrl, $mgrHtml);
         $this->assertStringContainsString($expectedUrl, $gmHtml);
     }
+
+    public function test_bulk_verify_manager_and_bulk_approve_gm()
+    {
+        Mail::fake();
+
+        $v1 = $this->makeUser('PT Bulk Satu');
+        $v2 = $this->makeUser('PT Bulk Dua');
+        $v3 = $this->makeUser('PT Bulk Sudah Approved');
+
+        $a1 = $this->makeAnnualEvaluation($v1, 2026, 'draft');
+        $a2 = $this->makeAnnualEvaluation($v2, 2026, 'draft');
+        $a3 = $this->makeAnnualEvaluation($v3, 2026, 'approved');
+
+        $manager = $this->makeUser('Manager Bulk', 'Manager');
+        $gm = $this->makeUser('GM Bulk', 'General Manager');
+
+        $this->actingAs($manager)
+            ->withSession(['locale' => config('app.locale')])
+            ->get(route('admin.evaluasi.approval.index', ['year' => 2026]))
+            ->assertStatus(200)
+            ->assertSee('id="checkAllApproval"', false)
+            ->assertSee('Verifikasi Terpilih');
+
+        $this->actingAs($manager)
+            ->withSession(['locale' => config('app.locale')])
+            ->post(route('admin.evaluasi.annual.bulk-verify-manager'), [
+                'ids' => [$a1->id, $a2->id, $a3->id],
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame('verified_manager', $a1->fresh()->status);
+        $this->assertSame('verified_manager', $a2->fresh()->status);
+        $this->assertSame('approved', $a3->fresh()->status);
+
+        // Manager tidak boleh bulk approve GM
+        $this->flushSession();
+        $this->actingAs($manager)
+            ->withSession(['locale' => config('app.locale')])
+            ->post(route('admin.evaluasi.annual.bulk-approve-gm'), ['ids' => [$a1->id]])
+            ->assertStatus(403);
+
+        // GM melakukan bulk approve
+        $this->flushSession();
+        $this->actingAs($gm)
+            ->withSession(['locale' => config('app.locale')])
+            ->post(route('admin.evaluasi.annual.bulk-approve-gm'), [
+                'ids' => [$a1->id, $a2->id],
+            ])
+            ->assertSessionHas('success');
+
+        $this->assertSame('approved', $a1->fresh()->status);
+        $this->assertSame('approved', $a2->fresh()->status);
+        Mail::assertQueued(VendorAnnualEvaluationApprovedMail::class, 2);
+    }
 }

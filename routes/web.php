@@ -304,6 +304,12 @@ Route::group(
             Route::prefix('approval-evaluasi')->name('admin.evaluasi.approval.')->middleware('can:evaluasi-approval-list')->group(function () {
                 Route::get('/', [EvaluasiAnnualController::class, 'approvalIndex'])->name('index');
             });
+            Route::post('/evaluasi-vendor/annual/bulk-verify-manager', [EvaluasiAnnualController::class, 'bulkVerifyManager'])
+                ->name('admin.evaluasi.annual.bulk-verify-manager')
+                ->middleware('can:evaluasi-verify-manager');
+            Route::post('/evaluasi-vendor/annual/bulk-approve-gm', [EvaluasiAnnualController::class, 'bulkApproveGm'])
+                ->name('admin.evaluasi.annual.bulk-approve-gm')
+                ->middleware('can:evaluasi-approve-gm');
             Route::post('/evaluasi-vendor/annual/{id}/verify-manager', [EvaluasiAnnualController::class, 'verifyManager'])
                 ->name('admin.evaluasi.annual.verify-manager')
                 ->middleware('can:evaluasi-verify-manager');

@@ -227,14 +227,111 @@ class EvaluasiAnnualController extends Controller
         $annual = VendorAnnualEvaluation::with('vendor')->findOrFail($id);
         $vendorName = optional($annual->vendor)->name ?: 'Vendor';
 
-        if (!$annual->isDraft()) {
+        if (!$this->performVerifyManager($annual, $request->input('notes'))) {
             return redirect()->back()->with('warning', "Evaluasi Tahunan Vendor {$vendorName} sudah diverifikasi atau disahkan sebelumnya.");
+        }
+
+        return redirect()->back()->with('success', "Evaluasi Tahunan Vendor {$vendorName} berhasil diverifikasi oleh Manager Pengadaan. Menunggu pengesahan GM.");
+    }
+
+    /**
+     * Bulk Tahap 1 Approval: Verifikasi beberapa Evaluasi Tahunan sekaligus oleh Manager Pengadaan
+     */
+    public function bulkVerifyManager(Request $request)
+    {
+        $data = $request->validate([
+            'ids'   => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ]);
+
+        $evaluations = VendorAnnualEvaluation::with('vendor')->whereIn('id', $data['ids'])->get();
+        $processed = 0;
+        $skipped = 0;
+
+        foreach ($evaluations as $annual) {
+            if ($this->performVerifyManager($annual)) {
+                $processed++;
+            } else {
+                $skipped++;
+            }
+        }
+
+        if ($processed === 0) {
+            return redirect()->back()->with('warning', 'Tidak ada evaluasi berstatus Menunggu Manager yang dapat diverifikasi.');
+        }
+
+        $msg = "{$processed} evaluasi tahunan berhasil diverifikasi oleh Manager Pengadaan.";
+        if ($skipped > 0) {
+            $msg .= " ({$skipped} dilewati karena status sudah berubah.)";
+        }
+
+        return redirect()->back()->with('success', $msg);
+    }
+
+    /**
+     * Tahap 2 Approval: Pengesahan Akhir Evaluasi Tahunan oleh GM Pengadaan
+     * Setelah disahkan GM, status menjadi approved dan laporan otomatis terkirim ke vendor.
+     */
+    public function approveGm(Request $request, $id)
+    {
+        $annual = VendorAnnualEvaluation::with('vendor')->findOrFail($id);
+        $vendorName = optional($annual->vendor)->name ?: 'Vendor';
+
+        if ($annual->isApproved()) {
+            return redirect()->back()->with('warning', "Evaluasi Tahunan Vendor {$vendorName} sudah disahkan sebelumnya.");
+        }
+
+        if (!$this->performApproveGm($annual, $request->input('notes'))) {
+            return redirect()->back()->with('error', "Evaluasi Tahunan Vendor {$vendorName} belum diverifikasi oleh Manager Pengadaan.");
+        }
+
+        return redirect()->back()->with('success', "Evaluasi Tahunan Vendor {$vendorName} resmi disahkan oleh GM Pengadaan. Laporan evaluasi otomatis terkirim ke vendor.");
+    }
+
+    /**
+     * Bulk Tahap 2 Approval: Pengesahan Akhir beberapa Evaluasi Tahunan sekaligus oleh GM Pengadaan
+     */
+    public function bulkApproveGm(Request $request)
+    {
+        $data = $request->validate([
+            'ids'   => 'required|array|min:1',
+            'ids.*' => 'integer',
+        ]);
+
+        $evaluations = VendorAnnualEvaluation::with('vendor')->whereIn('id', $data['ids'])->get();
+        $processed = 0;
+        $skipped = 0;
+
+        foreach ($evaluations as $annual) {
+            if ($this->performApproveGm($annual)) {
+                $processed++;
+            } else {
+                $skipped++;
+            }
+        }
+
+        if ($processed === 0) {
+            return redirect()->back()->with('warning', 'Tidak ada evaluasi berstatus Menunggu GM yang dapat disahkan.');
+        }
+
+        $msg = "{$processed} evaluasi tahunan resmi disahkan oleh GM Pengadaan dan laporan terkirim ke vendor.";
+        if ($skipped > 0) {
+            $msg .= " ({$skipped} dilewati karena belum diverifikasi Manager atau sudah disahkan.)";
+        }
+
+        return redirect()->back()->with('success', $msg);
+    }
+
+    private function performVerifyManager(VendorAnnualEvaluation $annual, ?string $notes = null): bool
+    {
+        if (!$annual->isDraft()) {
+            return false;
         }
 
         $annual->status = VendorAnnualEvaluation::STATUS_VERIFIED_MANAGER;
         $annual->manager_approved_by = Auth::id();
         $annual->manager_approved_at = now();
-        $annual->manager_notes = $request->input('notes', $annual->manager_notes);
+        $annual->manager_notes = $notes !== null ? $notes : $annual->manager_notes;
         $annual->save();
 
         // Kirim email notifikasi ke GM Pengadaan bahwa evaluasi tahunan siap disahkan
@@ -252,35 +349,24 @@ class EvaluasiAnnualController extends Controller
             Log::error("Gagal mengirim email notifikasi pengesahan evaluasi tahunan ke GM: " . $e->getMessage());
         }
 
-        return redirect()->back()->with('success', "Evaluasi Tahunan Vendor {$vendorName} berhasil diverifikasi oleh Manager Pengadaan. Menunggu pengesahan GM.");
+        return true;
     }
 
-    /**
-     * Tahap 2 Approval: Pengesahan Akhir Evaluasi Tahunan oleh GM Pengadaan
-     * Setelah disahkan GM, status menjadi approved dan laporan otomatis terkirim ke vendor.
-     */
-    public function approveGm(Request $request, $id)
+    private function performApproveGm(VendorAnnualEvaluation $annual, ?string $notes = null): bool
     {
-        $annual = VendorAnnualEvaluation::with('vendor')->findOrFail($id);
-        $vendorName = optional($annual->vendor)->name ?: 'Vendor';
-
-        if ($annual->isApproved()) {
-            return redirect()->back()->with('warning', "Evaluasi Tahunan Vendor {$vendorName} sudah disahkan sebelumnya.");
-        }
-
         if (!$annual->isVerifiedManager()) {
-            return redirect()->back()->with('error', "Evaluasi Tahunan Vendor {$vendorName} belum diverifikasi oleh Manager Pengadaan.");
+            return false;
         }
 
         $annual->status = VendorAnnualEvaluation::STATUS_APPROVED;
         $annual->gm_approved_by = Auth::id();
         $annual->gm_approved_at = now();
-        $annual->gm_notes = $request->input('notes', $annual->gm_notes);
+        $annual->gm_notes = $notes !== null ? $notes : $annual->gm_notes;
 
         // Pertahankan backward compatibility
         $annual->approved_by = Auth::id();
         $annual->approved_at = now();
-        $annual->notes = $request->input('notes', $annual->notes);
+        $annual->notes = $notes !== null ? $notes : $annual->notes;
         $annual->save();
 
         // 1. Kirim laporan evaluasi otomatis ke vendor via Email
@@ -312,7 +398,7 @@ class EvaluasiAnnualController extends Controller
             }
         }
 
-        return redirect()->back()->with('success', "Evaluasi Tahunan Vendor {$vendorName} resmi disahkan oleh GM Pengadaan. Laporan evaluasi otomatis terkirim ke vendor.");
+        return true;
     }
 
     /**
