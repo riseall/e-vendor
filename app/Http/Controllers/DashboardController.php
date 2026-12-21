@@ -2,18 +2,19 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EvaluationSetting;
 use App\Models\User;
 use App\Models\VendorAnnualEvaluation;
 use App\Models\VendorApplication;
 use App\Models\VendorAppSpecBaku;
 use App\Models\VendorAudit;
-use App\Models\VendorEvaluation;
 use App\Models\VendorQualification;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use App\Services\VendorRegistrationViewService;
 
 class DashboardController extends Controller
 {
@@ -65,9 +66,10 @@ class DashboardController extends Controller
     {
         // ── 1. SUPPLIER OVERVIEW KPI ────────────────────────────────────
         $totalSupplier = VendorApplication::whereNotNull('application_number')->count();
-        $approvedSupplier = VendorApplication::where('status', VendorApplication::STATUS_APPROVED)->count();
+        $approvedSupplier = VendorApplication::where('status', VendorApplication::STATUS_APPROVED)->distinct('user_id')->count('user_id');
         $underQualification = VendorApplication::whereIn('status', [
             VendorApplication::STATUS_SUBMITTED,
+            VendorApplication::STATUS_VERIFIED_ADMIN,
             VendorApplication::STATUS_NEED_REVISION,
             VendorApplication::STATUS_VERIFIED,
             VendorApplication::STATUS_RISK_ASSESSED,
@@ -84,6 +86,8 @@ class DashboardController extends Controller
             'application.general',
             'application.user',
             'application.categories',
+            'qaLead',
+            'creator',
         ])
             ->latest('confirmed_schedule_at')
             ->take(5)
@@ -111,6 +115,11 @@ class DashboardController extends Controller
                     'vnd-status--muted'
                 );
 
+                $auditorName = $a->qa_lead_name ?: optional($a->qaLead)->name;
+                if (!$auditorName && !empty($a->auditor_team) && is_array($a->auditor_team)) {
+                    $auditorName = collect($a->auditor_team)->pluck('name')->filter()->implode(', ');
+                }
+
                 return (object) [
                     'vendor_name'       => $vendor,
                     'category_chips'    => $cats,
@@ -119,7 +128,7 @@ class DashboardController extends Controller
                     'next_audit_date'   => $a->confirmed_schedule_at ? $a->confirmed_schedule_at->format('d M Y') : '',
                     'status_label'      => $statusLabel,
                     'status_cls'        => $statusCls,
-                    'auditor_display'   => $app->approved_by ?? '-',
+                    'auditor_display'   => $auditorName ?: (optional($a->creator)->name ?: '-'),
                 ];
             });
 
@@ -171,6 +180,7 @@ class DashboardController extends Controller
             ->values();
 
         // ── 4. SUPPLIER PERFORMANCE (top 5 dari Evaluasi Tahunan) ────────
+        $evalSettings = EvaluationSetting::getSettings();
         $latestAnnualYear = VendorAnnualEvaluation::where('final_score', '>', 0)
             ->where('status', '!=', VendorAnnualEvaluation::STATUS_REJECTED)
             ->max('year');
@@ -192,7 +202,7 @@ class DashboardController extends Controller
                 ->get()
                 ->keyBy('user_id');
 
-            $topPerformers = $topEvals->map(function ($ev) use ($users, $apps) {
+            $topPerformers = $topEvals->map(function ($ev) use ($users, $apps, $evalSettings) {
                 $app  = $apps->get($ev->vendor_id);
                 $user = $users->get($ev->vendor_id);
                 $name = ($app && $app->general && $app->general->nama_perusahaan)
@@ -201,9 +211,9 @@ class DashboardController extends Controller
 
                 $pct = (int) round(min(100, max(0, $ev->final_score)));
 
-                if ($pct >= 80) {
+                if ($ev->final_score >= $evalSettings->threshold_baik) {
                     $color = 'green';
-                } elseif ($pct >= 60) {
+                } elseif ($ev->final_score >= $evalSettings->threshold_cukup) {
                     $color = 'amber';
                 } else {
                     $color = 'red';
@@ -313,6 +323,14 @@ class DashboardController extends Controller
                 'color'       => 'danger',
                 'desc'        => __('status_desc_need_revision'),
             ],
+            VendorApplication::STATUS_VERIFIED_ADMIN => [
+                'label'       => __('status_short_verified_admin'),
+                'short_label' => __('status_short_verified_admin'),
+                'badge_class' => 'label-light-info',
+                'stat_type'   => 'info',
+                'color'       => 'info',
+                'desc'        => __('status_desc_verified_admin'),
+            ],
             VendorApplication::STATUS_VERIFIED => [
                 'label'       => __('status_procurement_verified'),
                 'short_label' => __('status_short_verified'),
@@ -420,7 +438,7 @@ class DashboardController extends Controller
 
         if (!$application || $status === VendorApplication::STATUS_DRAFT) {
             $pipelineSteps[0]['status'] = 'current';
-        } elseif ($status === VendorApplication::STATUS_SUBMITTED) {
+        } elseif ($status === VendorApplication::STATUS_SUBMITTED || $status === VendorApplication::STATUS_VERIFIED_ADMIN) {
             $pipelineSteps[0]['status'] = 'completed';
             $pipelineSteps[1]['status'] = 'current';
         } elseif ($status === VendorApplication::STATUS_NEED_REVISION) {
@@ -455,18 +473,36 @@ class DashboardController extends Controller
         // 3. Catatan Revisi (jika status need_revision)
         $revisionNotes = [];
         if ($application && $status === VendorApplication::STATUS_NEED_REVISION) {
+            $defaultAdminNote = 'Terdapat data yang tidak disetujui oleh pengadaan.';
             if (!empty($application->admin_note)) {
+                $noteText = ($application->admin_note === $defaultAdminNote)
+                    ? __('default_revision_admin_note')
+                    : $application->admin_note;
+
                 $revisionNotes[] = [
                     'field' => __('verifier_note'),
-                    'note'  => $application->admin_note,
+                    'note'  => $noteText,
                 ];
             }
             if (!empty($application->revision_notes) && is_array($application->revision_notes)) {
                 foreach ($application->revision_notes as $f => $n) {
-                    $revisionNotes[] = [
-                        'field' => ucwords(str_replace('_', ' ', (string) $f)),
-                        'note'  => is_array($n) ? implode(', ', $n) : (string) $n,
-                    ];
+                    if (is_array($n)) {
+                        $fieldKey = $n['field'] ?? (is_string($f) ? $f : '');
+                        $rawLabel = $n['label'] ?? ($n['item'] ?? $fieldKey);
+                        $noteText = $n['note'] ?? '-';
+                        $displayLabel = VendorRegistrationViewService::translateRevisionLabel($fieldKey, $rawLabel, $n['item'] ?? null);
+
+                        $revisionNotes[] = [
+                            'field' => $displayLabel,
+                            'note'  => $noteText,
+                        ];
+                    } else {
+                        $displayLabel = VendorRegistrationViewService::translateRevisionLabel((string) $f, (string) $f);
+                        $revisionNotes[] = [
+                            'field' => $displayLabel,
+                            'note'  => (string) $n,
+                        ];
+                    }
                 }
             }
         }
@@ -476,8 +512,20 @@ class DashboardController extends Controller
         $validityStatus = 'none';
         $validUntilDisplay = '-';
 
-        if ($application && $application->valid_until) {
-            $validUntil = Carbon::parse($application->valid_until);
+        $validUntilDate = ($application && $application->valid_until) ? $application->valid_until : null;
+        if (!$validUntilDate && $user) {
+            $latestApproved = VendorApplication::where('user_id', $user->id)
+                ->where('status', VendorApplication::STATUS_APPROVED)
+                ->whereNotNull('valid_until')
+                ->latest('approved_at')
+                ->first();
+            if ($latestApproved) {
+                $validUntilDate = $latestApproved->valid_until;
+            }
+        }
+
+        if ($validUntilDate) {
+            $validUntil = Carbon::parse($validUntilDate);
             $validUntilDisplay = $validUntil->format('d M Y');
             $daysUntilExpiry = (int) $today->diffInDays($validUntil, false);
 
@@ -594,6 +642,7 @@ class DashboardController extends Controller
             ->get();
 
         $latestEvaluation = $evaluations->first();
+        $evaluationSettings = EvaluationSetting::getSettings();
 
         // 8. Kategori Terdaftar
         $categories = collect();
@@ -628,6 +677,7 @@ class DashboardController extends Controller
             'activeAudit',
             'evaluations',
             'latestEvaluation',
+            'evaluationSettings',
             'categories'
         ));
     }
@@ -639,25 +689,7 @@ class DashboardController extends Controller
      */
     private function isVendorUser(?User $user): bool
     {
-        if (!$user) {
-            return false;
-        }
-
-        if ($user->hasRole('Supplier') || $user->hasRole('Vendor')) {
-            return true;
-        }
-
-        $internalRoles = [
-            'Super Admin',
-            'Admin IT',
-            'Verifikator',
-            'Procurement',
-            'Quality Assurance',
-            'Apoteker',
-            'Specialist',
-        ];
-
-        return !$user->hasAnyRole($internalRoles);
+        return (bool) ($user && ($user->hasRole('Supplier') || $user->hasRole('Vendor')));
     }
 
     /** Resolve a status map entry → [label, class]. */

@@ -5,94 +5,100 @@
 @section('page_title', __('vendor_audit_questionnaire_title'))
 @section('page_desc', __('vendor_audit_questionnaire_desc'))
 
-    @php
-        use App\Models\VendorAudit;
-        use App\Models\VendorAuditQuestionTemplate;
+@php
+    use App\Models\VendorAudit;
+    use App\Models\VendorAuditQuestionTemplate;
 
-        $statusMeta = [
-            VendorAudit::STATUS_QUESTIONNAIRE_PROGRESS => [
-                'label' => __('status_filling_in_progress'),
-                'class' => 'vnd-status--revision',
-                'icon' => 'flaticon2-hourglass text-warning',
-            ],
-            VendorAudit::STATUS_QUESTIONNAIRE_SUBMITTED => [
-                'label' => __('status_submitted'),
-                'class' => 'vnd-status--info',
-                'icon' => 'flaticon2-check-mark text-info',
-            ],
-            VendorAudit::STATUS_NEED_REVISION => [
-                'label' => __('status_short_need_revision'),
-                'class' => 'vnd-status--revision',
-                'icon' => 'flaticon-warning text-warning',
-            ],
-            VendorAudit::STATUS_COMPLETED => [
-                'label' => __('status_completed'),
-                'class' => 'vnd-status--approved',
-                'icon' => 'flaticon2-check-mark text-success',
-            ],
-            VendorAudit::STATUS_REJECTED => [
-                'label' => __('status_short_rejected'),
-                'class' => 'vnd-status--rejected',
-                'icon' => 'flaticon-danger text-danger',
-            ],
-        ];
-
-        $currentStatus = $statusMeta[$audit->status] ?? [
-            'label' => strtoupper($audit->status),
+    $statusMeta = [
+        VendorAudit::STATUS_QUESTIONNAIRE_PROGRESS => [
+            'label' => __('status_filling_in_progress'),
+            'class' => 'vnd-status--revision',
+            'icon' => 'flaticon2-hourglass text-warning',
+        ],
+        VendorAudit::STATUS_QUESTIONNAIRE_SUBMITTED => [
+            'label' => __('status_submitted'),
             'class' => 'vnd-status--info',
-            'icon' => 'flaticon2-information',
-        ];
+            'icon' => 'flaticon2-check-mark text-info',
+        ],
+        VendorAudit::STATUS_NEED_REVISION => [
+            'label' => __('status_short_need_revision'),
+            'class' => 'vnd-status--revision',
+            'icon' => 'flaticon-warning text-warning',
+        ],
+        VendorAudit::STATUS_COMPLETED => [
+            'label' => __('status_completed'),
+            'class' => 'vnd-status--approved',
+            'icon' => 'flaticon2-check-mark text-success',
+        ],
+        VendorAudit::STATUS_REJECTED => [
+            'label' => __('status_short_rejected'),
+            'class' => 'vnd-status--rejected',
+            'icon' => 'flaticon-danger text-danger',
+        ],
+    ];
 
-        $readOnly = in_array(
-            $audit->status,
-            [VendorAudit::STATUS_QUESTIONNAIRE_SUBMITTED, VendorAudit::STATUS_COMPLETED, VendorAudit::STATUS_REJECTED],
-            true,
-        );
+    $currentStatus = $statusMeta[$audit->status] ?? [
+        'label' => strtoupper($audit->status),
+        'class' => 'vnd-status--info',
+        'icon' => 'flaticon2-information',
+    ];
 
-        $groupedQuestions = $questions->groupBy('section');
-        $payload = $audit->questionnaire_payload ?? [];
-    @endphp
+    $readOnly = in_array(
+        $audit->status,
+        [VendorAudit::STATUS_QUESTIONNAIRE_SUBMITTED, VendorAudit::STATUS_COMPLETED, VendorAudit::STATUS_REJECTED],
+        true,
+    );
 
-    @push('style')
-        <link href="{{ asset('css/wizard-4.css') }}" rel="stylesheet" type="text/css" />
-        <style>
-            .wizard-content {
-                animation: fadeIn 0.35s ease;
-                display: none;
+    $groupedQuestions = $questions->groupBy('section');
+    $payload = $audit->questionnaire_payload ?? [];
+@endphp
+
+@push('style')
+    <link href="{{ asset('css/wizard-4.css') }}" rel="stylesheet" type="text/css" />
+    <style>
+        .wizard-content {
+            animation: fadeIn 0.35s ease;
+            display: none;
+        }
+
+        .wizard-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
             }
 
-            .wizard-content.active {
-                display: block;
+            to {
+                opacity: 1;
+                transform: translateY(0);
             }
+        }
 
-            @keyframes fadeIn {
-                from {
-                    opacity: 0;
-                    transform: translateY(6px);
-                }
+        .vnd-question-block {
+            background: #f8fafc;
+            border: 1px solid var(--vnd-border, #e2e8f0);
+            border-left: 4px solid var(--vnd-blue, #005db6);
+            border-radius: 8px;
+            padding: 1.25rem;
+            margin-bottom: 1.25rem;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
 
-                to {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-            }
+        .vnd-question-block:hover {
+            border-color: #cbd5e1;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.03);
+        }
 
-            .vnd-question-block {
-                background: #f8fafc;
-                border: 1px solid var(--vnd-border, #e2e8f0);
-                border-left: 4px solid var(--vnd-blue, #005db6);
-                border-radius: 8px;
-                padding: 1.25rem;
-                margin-bottom: 1.25rem;
-                transition: border-color 0.2s ease, box-shadow 0.2s ease;
-            }
-
-            .vnd-question-block:hover {
-                border-color: #cbd5e1;
-                box-shadow: 0 3px 8px rgba(0, 0, 0, 0.03);
-            }
-        </style>
-    @endpush
+        .vnd-question-block.is-invalid-block {
+            border-color: #f64e60;
+            border-left-color: #f64e60;
+            background: #fff5f8;
+        }
+    </style>
+@endpush
 
 @section('content')
     {{-- Hidden Flash Container untuk SweetAlert --}}
@@ -110,7 +116,8 @@
                 </div>
                 <div class="d-flex align-items-center mt-1" style="gap:.5rem;">
                     <span class="vnd-tag vnd-tag--on-desk">{{ __('on_desk_audit_caps') }}</span>
-                    <span class="text-muted font-size-sm">{{ __('application_number_colon') }} <strong>{{ $application->application_number }}</strong></span>
+                    <span class="text-muted font-size-sm">{{ __('application_number_colon') }}
+                        <strong>{{ $application->application_number }}</strong></span>
                 </div>
             </div>
 
@@ -144,6 +151,20 @@
                         <ul class="mb-0 pl-5">
                             @foreach ($audit->questionnaire_revision_notes as $note)
                                 <li>{{ $note }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                </div>
+            @endif
+
+            @if ($errors->any())
+                <div class="alert alert-custom alert-light-danger mb-6" role="alert">
+                    <div class="alert-icon"><i class="flaticon-warning text-danger"></i></div>
+                    <div class="alert-text">
+                        <div class="font-weight-bold mb-1">{{ __('validation_failed') }}</div>
+                        <ul class="mb-0 pl-5">
+                            @foreach ($errors->all() as $error)
+                                <li>{{ $error }}</li>
                             @endforeach
                         </ul>
                     </div>
@@ -189,8 +210,7 @@
 
             {{-- Form Questions Content --}}
             <div class="card-body py-4 px-6">
-                <form id="au-qform" method="POST"
-                    action="{{ route('vendor.audit.questionnaire.submit', $audit->id) }}"
+                <form id="au-qform" method="POST" action="{{ route('vendor.audit.questionnaire.submit', $audit->id) }}"
                     enctype="multipart/form-data">
                     @csrf
 
@@ -211,32 +231,46 @@
 
                             @foreach ($sectionQuestions as $q)
                                 @php
-                                    $val = $payload[$q->id] ?? null;
+                                    $val = old("answers.{$q->id}", $payload[$q->id] ?? null);
                                     $inputName = "answers[{$q->id}]";
                                     $inputLabel = "<span class=\"font-weight-bolder font-size-h6 text-dark\">{$loop->iteration}. {$q->question}</span>";
                                 @endphp
 
-                                <div class="vnd-question-block">
+                                <div class="vnd-question-block {{ $errors->has("answers.{$q->id}") ? 'is-invalid-block' : '' }}"
+                                    data-question-required="{{ $q->is_required ? '1' : '0' }}">
                                     @if ($q->answer_type === VendorAuditQuestionTemplate::TYPE_YES_NO)
+                                        @php
+                                            $detailVal = old(
+                                                "answers.{$q->id}_detail",
+                                                $payload["{$q->id}_detail"] ?? '',
+                                            );
+                                        @endphp
                                         <x-vendor-radio :name="$inputName" :label="$inputLabel" :options="[
                                             ['value' => 'yes', 'label' => __('yes')],
                                             ['value' => 'no', 'label' => __('no')],
+                                            ['value' => 'na', 'label' => 'N/A'],
                                         ]"
                                             :selected="$val" :readonly="$readOnly" :required="$q->is_required" />
+                                        <div class="mt-3 js-yes-detail"
+                                            style="{{ $val === 'yes' ? '' : 'display:none;' }}">
+                                            <x-vendor-input :name="'answers[' . $q->id . '_detail]'" type="textarea" :value="is_string($detailVal) ? $detailVal : ''"
+                                                :readonly="$readOnly" :application="$application" />
+                                        </div>
                                     @elseif ($q->answer_type === VendorAuditQuestionTemplate::TYPE_MULTIPLE_CHOICE)
                                         @php
-                                            $opts = array_combine($q->options ?? [], $q->options ?? []);
+                                            $opts = !empty($q->options) ? array_combine($q->options, $q->options) : [];
+                                            $selectedVal = method_exists($q, 'resolveSelectedOption')
+                                                ? $q->resolveSelectedOption($val)
+                                                : $val;
                                         @endphp
                                         <x-vendor-select :name="$inputName" :label="$inputLabel" :options="$opts"
-                                            :selected="$val" :readonly="$readOnly" :required="$q->is_required" />
+                                            :selected="$selectedVal" :readonly="$readOnly" :required="$q->is_required" />
                                     @elseif ($q->answer_type === VendorAuditQuestionTemplate::TYPE_TEXT)
                                         <x-vendor-input :name="$inputName" :label="$inputLabel" type="textarea"
-                                            :value="is_string($val) ? $val : ''" :readonly="$readOnly" :required="$q->is_required"
-                                            :application="$application" />
+                                            :value="is_string($val) ? $val : ''" :readonly="$readOnly" :required="$q->is_required" :application="$application" />
                                     @elseif ($q->answer_type === VendorAuditQuestionTemplate::TYPE_DOCUMENT)
                                         <x-vendor-input :name="$inputName" :label="$inputLabel" type="file"
-                                            :value="is_string($val) ? $val : ''" :readonly="$readOnly" :required="$q->is_required && !$val"
-                                            :application="$application" />
+                                            :value="is_string($val) ? $val : ''" :readonly="$readOnly" :required="$q->is_required && !$val" :application="$application" />
                                     @endif
                                 </div>
                             @endforeach
@@ -247,9 +281,8 @@
                     {{-- Navigation & Form Control Buttons --}}
                     <div class="d-flex justify-content-between border-top pt-6 mt-8">
                         <div>
-                            <button type="button"
-                                class="btn btn-light-primary font-weight-bolder text-uppercase px-7 py-3" id="btn-prev"
-                                style="display: none;">
+                            <button type="button" class="btn btn-light-primary font-weight-bolder text-uppercase px-7 py-3"
+                                id="btn-prev" style="display: none;">
                                 <i class="la la-angle-left"></i> {{ __('previous') }}
                             </button>
                         </div>
@@ -268,9 +301,8 @@
                             </button>
 
                             @if (!$readOnly)
-                                <button type="submit"
-                                    class="btn btn-success font-weight-bolder text-uppercase px-7 py-3" id="btn-submit"
-                                    style="display: none;">
+                                <button type="submit" class="btn btn-success font-weight-bolder text-uppercase px-7 py-3"
+                                    id="btn-submit" style="display: none;">
                                     <i class="flaticon2-send-1"></i> {{ __('submit_to_qa') }}
                                 </button>
                             @endif
@@ -342,22 +374,97 @@
                 }
             }
 
-            $('#btn-next').on('click', function() {
-                var activeStep = $('.wizard-content[data-step="' + currentStep + '"]');
-                var isValid = true;
-                var invalid = activeStep[0].querySelector(':invalid');
+            function findFirstInvalidField($container) {
+                var invalidEl = null;
+                $container.find('.vnd-question-block').removeClass('is-invalid-block');
 
-                if (invalid) {
-                    invalid.reportValidity();
-                    isValid = false;
+                $container.find('.vnd-question-block[data-question-required="1"]').each(function() {
+                    var $block = $(this);
+                    var blockInvalidEl = null;
+                    var $radios = $block.find('input[type="radio"]');
+                    if ($radios.length) {
+                        if ($radios.filter(':checked').length === 0) {
+                            blockInvalidEl = $radios.first()[0];
+                        }
+                    } else {
+                        var $file = $block.find('input[type="file"]');
+                        if ($file.length) {
+                            var hasNewFile = $file[0].files && $file[0].files.length > 0;
+                            var hasSavedFile = $block.find('input[type="hidden"][name^="existing_"]')
+                                .filter(function() {
+                                    return String($(this).val() || '').trim() !== '';
+                                }).length > 0 || $block.find('.existing-file-indicator').length > 0;
+                            if (!hasNewFile && !hasSavedFile) {
+                                blockInvalidEl = $file[0];
+                            }
+                        } else {
+                            var $input = $block.find('textarea, select, input').not('[type="hidden"]')
+                                .first();
+                            if ($input.length && String($input.val() || '').trim() === '') {
+                                blockInvalidEl = $input[0];
+                            }
+                        }
+                    }
+
+                    if (blockInvalidEl) {
+                        $block.addClass('is-invalid-block');
+                        if (!invalidEl) {
+                            invalidEl = blockInvalidEl;
+                        }
+                    }
+                });
+
+                if (!invalidEl && $container[0]) {
+                    invalidEl = $container[0].querySelector(':invalid');
+                    if (invalidEl) {
+                        $(invalidEl).closest('.vnd-question-block').addClass('is-invalid-block');
+                    }
                 }
 
-                if (!isValid) {
-                    Swal.fire({
-                        icon: 'warning',
-                        title: @json(__('warning')),
-                        text: @json(__('complete_all_required_questions'))
-                    });
+                return invalidEl;
+            }
+
+            $(document).on('input change',
+                '.vnd-question-block input, .vnd-question-block textarea, .vnd-question-block select',
+                function() {
+                    $(this).closest('.vnd-question-block').removeClass('is-invalid-block');
+                });
+
+            $(document).on('change', '.vnd-question-block input[type="radio"]', function() {
+                var $detail = $(this).closest('.vnd-question-block').find('.js-yes-detail');
+                if (!$detail.length) return;
+                if ($(this).val() === 'yes') {
+                    $detail.slideDown(150);
+                } else {
+                    $detail.slideUp(150);
+                }
+            });
+
+            function showRequiredAlert(invalidEl) {
+                if (invalidEl) {
+                    var $block = $(invalidEl).closest('.vnd-question-block');
+                    if ($block.length) {
+                        $('html, body').animate({
+                            scrollTop: $block.offset().top - 100
+                        }, 300);
+                    }
+                    try {
+                        invalidEl.focus();
+                    } catch (err) {}
+                }
+                Swal.fire({
+                    icon: 'warning',
+                    title: @json(__('warning')),
+                    text: @json(__('complete_all_required_questions'))
+                });
+            }
+
+            $('#btn-next').on('click', function() {
+                var activeStep = $('.wizard-content[data-step="' + currentStep + '"]');
+                var invalid = findFirstInvalidField(activeStep);
+
+                if (invalid) {
+                    showRequiredAlert(invalid);
                     return;
                 }
 
@@ -387,20 +494,10 @@
                     updateWizardUI();
                 } else if (targetStep > currentStep) {
                     var activeStep = $('.wizard-content[data-step="' + currentStep + '"]');
-                    var isValid = true;
-                    var invalid = activeStep[0].querySelector(':invalid');
+                    var invalid = findFirstInvalidField(activeStep);
 
                     if (invalid) {
-                        invalid.reportValidity();
-                        isValid = false;
-                    }
-
-                    if (!isValid) {
-                        Swal.fire({
-                            icon: 'warning',
-                            title: @json(__('warning')),
-                            text: @json(__('complete_all_required_questions'))
-                        });
+                        showRequiredAlert(invalid);
                     } else {
                         currentStep = targetStep;
                         updateWizardUI();
@@ -414,16 +511,43 @@
 
             updateWizardUI();
 
+            @if ($errors->any())
+                Swal.fire({
+                    icon: 'error',
+                    title: @json(__('validation_failed')),
+                    html: {!! json_encode(
+                        collect($errors->all())->map(function ($error) {
+                                return '<div class="text-left">' . e($error) . '</div>';
+                            })->implode(''),
+                    ) !!}
+                });
+            @endif
+
             /* Flash Notifications via SweetAlert Toast */
             (function() {
                 var $el = $('#vnd-flash');
                 if (!$el.length || typeof Swal === 'undefined') return;
 
-                var messages = [
-                    { key: 'success', icon: 'success', title: @json(__('success')) },
-                    { key: 'error', icon: 'error', title: @json(__('failed')) },
-                    { key: 'warning', icon: 'warning', title: @json(__('warning')) },
-                    { key: 'info', icon: 'info', title: @json(__('information')) },
+                var messages = [{
+                        key: 'success',
+                        icon: 'success',
+                        title: @json(__('success'))
+                    },
+                    {
+                        key: 'error',
+                        icon: 'error',
+                        title: @json(__('failed'))
+                    },
+                    {
+                        key: 'warning',
+                        icon: 'warning',
+                        title: @json(__('warning'))
+                    },
+                    {
+                        key: 'info',
+                        icon: 'info',
+                        title: @json(__('information'))
+                    },
                 ];
 
                 messages.forEach(function(m) {
@@ -460,7 +584,8 @@
                 $('#au-save-draft').on('click', function() {
                     var $btn = $(this);
                     var data = new FormData($('#au-qform')[0]);
-                    $btn.prop('disabled', true).html('<i class="flaticon2-loader"></i> ' + @json(__('saving')));
+                    $btn.prop('disabled', true).html('<i class="flaticon2-loader"></i> ' +
+                        @json(__('saving')));
 
                     $.ajax({
                         url: '{{ route('vendor.audit.questionnaire.save', $audit->id) }}',
@@ -472,7 +597,9 @@
                             'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         },
                         success: function(r) {
-                            $('#au-saved-at').html('<i class="flaticon2-check-mark text-success mr-1"></i>' + @json(__('last_draft_saved_just_now')));
+                            $('#au-saved-at').html(
+                                '<i class="flaticon2-check-mark text-success mr-1"></i>' +
+                                @json(__('last_draft_saved_just_now')));
                             Swal.fire({
                                 icon: 'success',
                                 title: @json(__('draft_saved')),
@@ -491,7 +618,8 @@
                         },
                         complete: function() {
                             $btn.prop('disabled', false).html(
-                                '<i class="flaticon2-save"></i> ' + @json(__('save_draft')));
+                                '<i class="flaticon2-save"></i> ' +
+                                @json(__('save_draft')));
                         }
                     });
                 });
@@ -500,6 +628,19 @@
             /* Confirm Submit Questionnaire via SweetAlert */
             $('#au-qform').on('submit', function(e) {
                 e.preventDefault();
+
+                for (var step = 0; step < totalSteps; step++) {
+                    var $stepEl = $('.wizard-content[data-step="' + step + '"]');
+                    var invalid = findFirstInvalidField($stepEl);
+                    if (invalid) {
+                        if (currentStep !== step) {
+                            currentStep = step;
+                            updateWizardUI();
+                        }
+                        showRequiredAlert(invalid);
+                        return;
+                    }
+                }
 
                 Swal.fire({
                     title: @json(__('submit_questionnaire_question')),
@@ -514,7 +655,8 @@
                         cancelButton: 'btn btn-secondary font-weight-bold'
                     }
                 }).then(function(result) {
-                    var confirmed = result === true || result?.value === true || result?.isConfirmed === true;
+                    var confirmed = result === true || result?.value === true || result
+                        ?.isConfirmed === true;
 
                     if (confirmed) {
                         Swal.fire({

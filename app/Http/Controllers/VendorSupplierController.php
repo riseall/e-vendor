@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Currency;
+use App\Models\VendorAnnualEvaluation;
 use App\Models\VendorApplication;
 use Illuminate\Http\Request;
 
@@ -16,7 +17,10 @@ class VendorSupplierController extends Controller
         $search = trim((string) $request->input('q', ''));
 
         $query = VendorApplication::where('status', VendorApplication::STATUS_APPROVED)
-            ->with(['user', 'general', 'categories', 'qualification']);
+            ->whereDoesntHave('rekualifikasiChildren', function ($q) {
+                $q->where('status', VendorApplication::STATUS_APPROVED);
+            })
+            ->with(['user', 'general', 'categories', 'qualification', 'rekualifikasiChildren']);
 
         if ($search !== '') {
             $query->where(function ($q) use ($search) {
@@ -67,5 +71,46 @@ class VendorSupplierController extends Controller
         }
 
         return redirect()->back()->with('success', "Data QAD Supplier ({$qadCode}) berhasil disimpan.");
+    }
+
+    /**
+     * Display comprehensive Vendor Dossier (Summary from Registration to Evaluation).
+     */
+    public function show($id)
+    {
+        $app = VendorApplication::with([
+            'user',
+            'general',
+            'categories',
+            'products',
+            'documents',
+            'verifier',
+            'qualification',
+            'audits.questionnaireForm',
+            'audits.qaLead',
+            'audits.managerApprover',
+            'audits.creator',
+            'specBaku',
+            'specVaria',
+            'specTrans',
+            'specKontraktor',
+            'specPengujian',
+            'specFacility',
+            'specPelatihan',
+            'specAgency',
+            'rekualifikasiChildren',
+            'parent',
+        ])->findOrFail($id);
+
+        $general = $app->general;
+
+        // Ambil riwayat evaluasi tahunan untuk vendor ini
+        $annualEvaluations = VendorAnnualEvaluation::where('vendor_id', $app->user_id)
+            ->orderByDesc('year')
+            ->get();
+
+        $evaluationSettings = \App\Models\EvaluationSetting::getSettings();
+
+        return view('admin.supplier.show', compact('app', 'general', 'annualEvaluations', 'evaluationSettings'));
     }
 }

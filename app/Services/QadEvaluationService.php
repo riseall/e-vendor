@@ -2,90 +2,111 @@
 
 namespace App\Services;
 
-use App\Models\User;
+use App\Models\EvaluationSetting;
+use App\Models\VendorApplication;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class QadEvaluationService
 {
     /**
-     * Menarik & mengkalkulasi skor akhir QAD untuk 3 Aspek (Delivery, Quality, Quantity).
-     *
-     * Formula PRD:
-     * - Delivery (20%): (Kedatangan tepat waktu / Total kedatangan) * 100
-     * - Quality  (20%): (Barang released / Total kedatangan) * 100
-     * - Quantity (20%): (Barang tepat jumlah / Total kedatangan) * 100
-     *
-     * @param int $vendorId
-     * @param int $month
-     * @param int $year
-     * @return array
+     * Ambil QAD supplier code milik vendor berstatus approved terbaru.
      */
-    public function fetchQadScores($vendorId, $month, $year)
+    public function resolveQadSupplierCode(int $vendorId): ?string
     {
-        // 1. Ambil data vendor & application
-        $vendor = User::find($vendorId);
-        $vendorApp = \App\Models\VendorApplication::where('user_id', $vendorId)
-            ->where('status', \App\Models\VendorApplication::STATUS_APPROVED)
+        $vendorApp = VendorApplication::where('user_id', $vendorId)
+            ->where('status', VendorApplication::STATUS_APPROVED)
+            ->with('general')
             ->latest('approved_at')
             ->first();
-        $qadCode = $vendorApp ? ($vendorApp->qad_supplier_code ?: optional($vendorApp->general)->qad_supplier_code) : null;
 
-        // 2. Cek jika ada koneksi langsung ke DB QAD / API QAD (Placeholder untuk live integration)
-        if (config('services.qad.enabled', false)) {
-            return $this->fetchFromLiveQad($vendor, $qadCode, $month, $year);
+        if (!$vendorApp) {
+            return null;
         }
 
-        // 3. Fallback / Mock Data Generator yang realistis berdasarkan ID vendor & periode
-        return $this->generateMockQadScores($vendorId, $month, $year);
+        $code = trim((string) ($vendorApp->qad_supplier_code ?: optional($vendorApp->general)->qad_supplier_code));
+
+        return $code !== '' ? $code : null;
     }
 
     /**
-     * Generate skor simulasi QAD yang deterministik dan konsisten per vendor & periode.
+     * Menarik & mengkalkulasi skor QAD tahunan (Delivery, Quality, Quantity) dari SyncMaster API.
+     *
+     * @param int $vendorId
+     * @param int $year
+     * @param EvaluationSetting|null $settings
+     * @return array
      */
-    protected function generateMockQadScores($vendorId, $month, $year)
+    public function fetchQadScores($vendorId, int $year, ?EvaluationSetting $settings = null): array
     {
-        $seed = ($vendorId * 10000) + ($year * 100) + $month;
-        mt_srand($seed);
+        if (!$settings) {
+            $settings = EvaluationSetting::getSettings();
+        }
 
-        $totalArrivals = mt_rand(5, 25);
+        $qadCode = $this->resolveQadSupplierCode((int) $vendorId);
+        if (!$qadCode) {
+            throw new \RuntimeException("Vendor ID {$vendorId} belum memiliki QAD Supplier Code.");
+        }
 
-        $onTime = mt_rand(ceil($totalArrivals * 0.8), $totalArrivals);
-        $released = mt_rand(ceil($totalArrivals * 0.85), $totalArrivals);
-        $correctQuantity = mt_rand(ceil($totalArrivals * 0.9), $totalArrivals);
+        $apiBase = rtrim((string) config('services.syncmaster.api_url'), '/');
+        $apiKey  = config('services.syncmaster.key');
+        if ($apiBase === '') {
+            throw new \RuntimeException('Konfigurasi SYNCMASTER_API_URL belum diset.');
+        }
 
-        $deliveryScore = round(($onTime / $totalArrivals) * 100, 2);
-        $qualityScore  = round(($released / $totalArrivals) * 100, 2);
-        $quantityScore = round(($correctQuantity / $totalArrivals) * 100, 2);
+        try {
+            $response = Http::timeout(10)->withOptions([
+                'verify' => config('services.syncmaster.verify', true),
+            ])->withHeaders([
+                'X-API-KEY' => $apiKey,
+                'Accept'    => 'application/json',
+            ])->get("{$apiBase}/api/vendor-evaluation/" . rawurlencode($qadCode), [
+                'tahun' => $year,
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('SyncMaster vendor-evaluation unreachable: ' . $e->getMessage(), [
+                'vendor_id' => $vendorId,
+                'qad_code'  => $qadCode,
+                'tahun'     => $year,
+            ]);
+            throw new \RuntimeException('Gagal terhubung ke SyncMaster API: ' . $e->getMessage(), 0, $e);
+        }
 
-        mt_srand(); // Reset PRNG seed
+        if (!$response->successful() || $response->json('status') !== 'success') {
+            $msg = $response->json('message') ?: ('HTTP ' . $response->status());
+            Log::warning('SyncMaster vendor-evaluation failed response', [
+                'vendor_id' => $vendorId,
+                'qad_code'  => $qadCode,
+                'tahun'     => $year,
+                'status'    => $response->status(),
+                'body'      => $response->json() ?? $response->body(),
+            ]);
+            throw new \RuntimeException("SyncMaster API gagal untuk {$qadCode}: {$msg}");
+        }
 
-        return [
-            'delivery_score' => $deliveryScore,
-            'quality_score'  => $qualityScore,
-            'quantity_score' => $quantityScore,
-            'raw_data' => [
-                'total_arrivals'   => $totalArrivals,
-                'on_time_arrivals' => $onTime,
-                'released_items'   => $released,
-                'correct_quantity' => $correctQuantity,
-            ]
-        ];
-    }
+        $data  = $response->json('data') ?? [];
+        $total = (int) ($data['total_po_line'] ?? 0);
 
-    /**
-     * Method stub untuk koneksi QAD sesungguhnya di kemudian hari.
-     */
-    protected function fetchFromLiveQad($vendor, $qadCode, $month, $year)
-    {
-        // Ponytail note: Upgrade path when QAD API/DB view is available
-        // Example: DB::connection('qad')->table('po_receipts')->where('supplier_code', $qadCode)...
-        Log::info("Fetching live QAD data for Vendor: " . ($vendor ? $vendor->name : '-') . " (QAD Code: {$qadCode}), Periode: {$month}-{$year}");
+        if ($total > 0) {
+            $tepatWaktu  = (int) ($data['tepat_waktu'] ?? 0);
+            $released    = (int) ($data['released'] ?? 0);
+            $poTerpenuhi = (int) ($data['po_terpenuhi'] ?? 0);
+
+            $deliveryScore = round(($tepatWaktu / $total) * $settings->weight_delivery, 2);
+            $qualityScore  = round(($released / $total) * $settings->weight_quality, 2);
+            $quantityScore = round(($poTerpenuhi / $total) * $settings->weight_quantity, 2);
+        } else {
+            $deliveryScore = 0.0;
+            $qualityScore  = 0.0;
+            $quantityScore = 0.0;
+        }
 
         return [
             'qad_supplier_code' => $qadCode,
-            'delivery_score' => 100.00,
-            'quality_score'  => 100.00,
-            'quantity_score' => 100.00,
+            'delivery_score'    => $deliveryScore,
+            'quality_score'     => $qualityScore,
+            'quantity_score'    => $quantityScore,
+            'raw_data'          => $data,
         ];
     }
 }

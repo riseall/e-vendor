@@ -21,18 +21,12 @@ class VendorQuestionnaireController extends Controller
 
         $application = $audit->application;
 
-        // Ponytail: prefer form_id-based lookup. Falls back to category-based for old audits
-        // (rows where questionnaire_form_id was not set during migration). Add when: all audits
-        // migrated, drop the fallback.
-        if ($audit->questionnaire_form_id) {
-            $questions = VendorAuditQuestionTemplate::forForm($audit->questionnaire_form_id);
-        } else {
-            $categoryIds = $application->categories->pluck('category_id')->all();
-            $questions   = VendorAuditQuestionTemplate::forCategories($categoryIds);
-        }
+        $questions = $this->questionsForAudit($audit);
 
         $payload = $audit->questionnaire_payload ?? [];
-        $revisionNotes = $audit->questionnaire_revision_notes ?? [];
+        $revisionNotes = $audit->status === VendorAudit::STATUS_NEED_REVISION
+            ? ($audit->questionnaire_revision_notes ?? [])
+            : [];
 
         return view('vendor.questionaire.questionnaire', [
             'audit'         => $audit,
@@ -94,16 +88,34 @@ class VendorQuestionnaireController extends Controller
         );
 
         $data = $request->validate([
-            'answers'   => 'required|array|min:1',
-            'answers.*' => 'required',
+            'answers' => 'nullable|array',
         ]);
 
-        $answers = $data['answers'];
-
-
-        
-        // Merge existing payload to not lose previous files if not re-uploaded
+        $answers = $data['answers'] ?? [];
         $existingPayload = $audit->questionnaire_payload ?? [];
+        $questions = $this->questionsForAudit($audit);
+
+        $missingErrors = [];
+        foreach ($questions as $q) {
+            if (!$q->is_required) {
+                continue;
+            }
+            $val = $answers[$q->id] ?? null;
+            $hasExisting = isset($existingPayload[$q->id]) && $existingPayload[$q->id] !== '' && $existingPayload[$q->id] !== [];
+            $isFilled = $q->answer_type === VendorAuditQuestionTemplate::TYPE_DOCUMENT
+                ? ($request->hasFile("answers.{$q->id}") || $hasExisting || (!empty($val) && $val !== ''))
+                : (is_array($val) ? count($val) > 0 : trim((string) ($val ?? '')) !== '');
+
+            if (!$isFilled) {
+                $missingErrors["answers.{$q->id}"] = __('complete_all_required_questions') . ' (' . $q->question . ')';
+            }
+        }
+
+        if (!empty($missingErrors)) {
+            return redirect()->back()->withErrors($missingErrors)->withInput();
+        }
+
+        // Merge existing payload to not lose previous files if not re-uploaded
         $mergedAnswers = array_replace($existingPayload, $answers);
 
         $isRevision = $audit->status === VendorAudit::STATUS_NEED_REVISION;
@@ -113,7 +125,6 @@ class VendorQuestionnaireController extends Controller
                 'questionnaire_payload'        => $mergedAnswers,
                 'questionnaire_submitted_at'   => now(),
                 'status'                       => VendorAudit::STATUS_QUESTIONNAIRE_SUBMITTED,
-                'questionnaire_revision_notes' => null, // reset notes after resubmit
             ]);
 
             $workflow->record(
@@ -168,5 +179,18 @@ class VendorQuestionnaireController extends Controller
         );
 
         return $audit;
+    }
+
+    private function questionsForAudit(VendorAudit $audit)
+    {
+        // Ponytail: prefer form_id-based lookup. Falls back to category-based for old audits
+        // (rows where questionnaire_form_id was not set during migration). Add when: all audits
+        // migrated, drop the fallback.
+        if ($audit->questionnaire_form_id) {
+            return VendorAuditQuestionTemplate::forForm($audit->questionnaire_form_id);
+        }
+
+        $categoryIds = $audit->application->categories->pluck('category_id')->all();
+        return VendorAuditQuestionTemplate::forCategories($categoryIds);
     }
 }

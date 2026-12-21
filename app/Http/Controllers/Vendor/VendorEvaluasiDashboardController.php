@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Vendor;
 
 use App\Http\Controllers\Controller;
+use App\Models\EvaluationSetting;
 use App\Models\VendorAnnualEvaluation;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,8 @@ class VendorEvaluasiDashboardController extends Controller
             $selectedEvaluation = $evaluations->first();
         }
 
-        return view('vendor.evaluasi.index', compact('evaluations', 'selectedEvaluation', 'year'));
+        $settings = EvaluationSetting::getSettings();
+
+        return view('vendor.evaluasi.index', compact('evaluations', 'selectedEvaluation', 'year', 'settings'));
     }
 }

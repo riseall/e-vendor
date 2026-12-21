@@ -37,6 +37,7 @@ class PermissionSeeder extends Seeder
             'verifikasi-detail',
             'verifikasi-approve',
             'verifikasi-reject',
+            'verifikasi-verify-manager',
 
             // QA Risk Assessment
             'qa-risk-list',
@@ -48,6 +49,7 @@ class PermissionSeeder extends Seeder
             'audit-create',
             'audit-verify',
             'audit-result',
+            'audit-verify-manager',
 
             // Rekualifikasi Vendor
             'rekualifikasi-list',
@@ -64,12 +66,23 @@ class PermissionSeeder extends Seeder
             'evaluasi-approve',
             'evaluasi-verify-manager',
             'evaluasi-approve-gm',
+            'evaluasi-approval-list',
             'evaluasi-settings',
 
             // Supplier Terekomendasi
             'supplier-list',
             'supplier-edit-qad',
             'supplier-detail',
+
+            // Notifikasi Email
+            'notify-procurement-verification',
+            'notify-procurement-manager',
+            'notify-qa-risk-assessment',
+            'notify-qa-audit',
+            'notify-qa-manager',
+            'notify-evaluasi-manager',
+            'notify-evaluasi-gm',
+            'notify-evaluasi-alert',
         ];
 
         foreach ($permissions as $perm) {
@@ -79,15 +92,15 @@ class PermissionSeeder extends Seeder
             ]);
         }
 
-        // Assign all permissions to Super Admin and Admin IT
+        // Assign operational permissions to Super Admin and Admin IT (excluding notify-* by default to prevent inbox spamming)
         $superAdmin = Role::where('name', 'Super Admin')->first();
         if ($superAdmin) {
-            $superAdmin->syncPermissions(Permission::all());
+            $superAdmin->syncPermissions(Permission::where('name', 'not like', 'notify-%')->get());
         }
 
         $adminIT = Role::where('name', 'Admin IT')->first();
         if ($adminIT) {
-            $adminIT->syncPermissions(Permission::all());
+            $adminIT->syncPermissions(Permission::where('name', 'not like', 'notify-%')->get());
         }
 
         // Assign module permissions to specific roles
@@ -98,6 +111,7 @@ class PermissionSeeder extends Seeder
                 'verifikasi-detail',
                 'verifikasi-approve',
                 'verifikasi-reject',
+                'notify-procurement-verification',
             ]);
         }
 
@@ -115,6 +129,9 @@ class PermissionSeeder extends Seeder
             'supplier-list',
             'supplier-edit-qad',
             'supplier-detail',
+            'notify-qa-risk-assessment',
+            'notify-qa-audit',
+            'notify-evaluasi-alert',
         ];
 
         $qa = Role::where('name', 'Quality Assurance')->first();
@@ -141,12 +158,39 @@ class PermissionSeeder extends Seeder
                 'rekualifikasi-initiate',
                 'evaluasi-list',
                 'evaluasi-create',
-                'evaluasi-approve',
-                'evaluasi-verify-manager',
-                'evaluasi-approve-gm',
                 'supplier-list',
                 'supplier-edit-qad',
                 'supplier-detail',
+                'notify-procurement-verification',
+                'notify-evaluasi-alert',
+            ]);
+        }
+
+        $manager = Role::where('name', 'Manager')->first();
+        if ($manager) {
+            $manager->syncPermissions([
+                'verifikasi-list',
+                'verifikasi-detail',
+                'audit-list',
+                'evaluasi-list',
+                'evaluasi-approval-list',
+                'supplier-list',
+                'supplier-detail',
+                'rekualifikasi-list',
+                'rekualifikasi-initiate',
+            ]);
+        }
+
+        $gm = Role::where('name', 'General Manager')->first();
+        if ($gm) {
+            $gm->syncPermissions([
+                'verifikasi-list',
+                'verifikasi-detail',
+                'evaluasi-list',
+                'evaluasi-approval-list',
+                'supplier-list',
+                'supplier-detail',
+                'rekualifikasi-list',
             ]);
         }
     }

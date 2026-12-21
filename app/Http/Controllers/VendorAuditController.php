@@ -10,6 +10,7 @@ use App\Models\VendorAuditQuestionnaireForm;
 use App\Services\VendorApplicationNotificationService;
 use App\Mail\VendorAuditResultNotification;
 use App\Mail\VendorAuditOnDeskNotification;
+use Spatie\SimpleExcel\SimpleExcelWriter;
 use Illuminate\Support\Facades\Mail;
 use App\Services\VendorApplicationWorkflowService;
 use Illuminate\Http\Request;
@@ -22,15 +23,16 @@ use Illuminate\View\View;
 
 class VendorAuditController extends Controller
 {
-    private const QA_ROLES = ['Super Admin', 'Admin IT', 'Quality Assurance', 'Apoteker', 'Specialist'];
 
     private const STATUS_OPTIONS = [
-        'all'        => 'Semua Status',
-        'scheduled'  => 'Baru Terjadwal',
-        'in_progress' => 'Berjalan',
-        'need_revision' => 'Perlu Revisi',
-        'completed'  => 'Selesai',
-        'rejected'   => 'Ditolak',
+        'all'             => 'Semua Status',
+        'active'          => 'Perlu Tindakan (Audit Aktif)',
+        'scheduled'       => 'Baru Terjadwal',
+        'in_progress'     => 'Berjalan',
+        'need_revision'   => 'Perlu Revisi',
+        'pending_manager' => 'Menunggu Approval Manager',
+        'completed'       => 'Selesai',
+        'rejected'        => 'Ditolak',
     ];
 
     /* ──────────────────────────────────────────────────────────────────
@@ -41,14 +43,20 @@ class VendorAuditController extends Controller
         $this->authorizeQaAccess();
 
         $status = $request->input('status', 'all');
+        if (!array_key_exists($status, self::STATUS_OPTIONS)) {
+            $status = 'all';
+        }
+
         $type   = $request->input('type', 'all');
         $search = trim((string) $request->input('q', ''));
 
         $query = VendorAudit::query()
-            ->with(['application.general', 'application.user', 'qualification'])
+            ->with(['application.general', 'application.user', 'qualification', 'managerApprover'])
             ->latest();
 
-        if ($status !== 'all') {
+        if ($status === 'active') {
+            $query->whereIn('status', ['scheduled', 'in_progress', 'need_revision', 'pending_manager']);
+        } elseif ($status !== 'all') {
             $query->where('status', $status);
         }
 
@@ -91,14 +99,23 @@ class VendorAuditController extends Controller
             'completed' => VendorAudit::where('status', VendorAudit::STATUS_COMPLETED)->count(),
         ];
 
+        $pendingApplications = VendorApplication::query()
+            ->whereIn('status', [VendorApplication::STATUS_AUDIT_REQUIRED, VendorApplication::STATUS_RISK_ASSESSED])
+            ->whereDoesntHave('audits', function ($q) {
+                $q->whereNotIn('status', [VendorAudit::STATUS_COMPLETED, VendorAudit::STATUS_REJECTED]);
+            })
+            ->with(['general', 'user', 'qualification'])
+            ->get();
+
         return view('admin.audit.index', [
-            'audits'        => $audits,
-            'status'        => $status,
-            'type'          => $type,
-            'search'        => $search,
-            'statusOptions' => self::STATUS_OPTIONS,
-            'countByType'   => $countByType,
-            'countByStatus' => $countByStatus,
+            'audits'              => $audits,
+            'status'              => $status,
+            'type'                => $type,
+            'search'              => $search,
+            'statusOptions'       => self::STATUS_OPTIONS,
+            'countByType'         => $countByType,
+            'countByStatus'       => $countByStatus,
+            'pendingApplications' => $pendingApplications,
         ]);
     }
 
@@ -150,27 +167,24 @@ class VendorAuditController extends Controller
             'application.general',
             'application.categories',
             'application.qualification',
+            'questionnaireForm',
             'qaLead',
+            'managerApprover',
         ])
             ->findOrFail($auditId);
 
         $progress = $audit->progressPercent();
-
-        $questions = collect();
-        if ($audit->audit_type === \App\Models\VendorAudit::TYPE_ON_DESK) {
-            if ($audit->questionnaire_form_id) {
-                $questions = \App\Models\VendorAuditQuestionTemplate::forForm($audit->questionnaire_form_id);
-            } else {
-                $categoryIds = $audit->application->categories->pluck('category_id')->all();
-                $questions   = \App\Models\VendorAuditQuestionTemplate::forCategories($categoryIds);
-            }
-        }
+        $questions = $audit->audit_type === VendorAudit::TYPE_ON_DESK
+            ? $this->loadOnDeskQuestions($audit)
+            : collect();
+        $revisionHistory = $this->auditRevisionHistory($audit);
 
         return view('admin.audit.show', [
-            'audit'        => $audit,
-            'progress'     => $progress,
-            'application'  => $audit->application,
-            'questions'    => $questions,
+            'audit'           => $audit,
+            'progress'        => $progress,
+            'application'     => $audit->application,
+            'questions'       => $questions,
+            'revisionHistory' => $revisionHistory,
         ]);
     }
 
@@ -200,13 +214,14 @@ class VendorAuditController extends Controller
         // Validasi berbeda untuk on_desk vs on_site
         if ($auditType === VendorAudit::TYPE_ON_SITE) {
             $data = $request->validate([
-                'confirmed_schedule_at' => 'required|date|after:today',
+                'confirmed_schedule_at' => 'required|date',
                 'audit_location'        => 'required|string|max:255',
                 'audit_agenda'          => 'required|string|max:500',
                 'auditor_team'          => 'required|array|min:1',
                 'auditor_team.*.name'   => 'required|string|max:120',
                 'auditor_team.*.role'   => 'required|string|max:80',
-                'qa_lead_id'            => 'nullable|exists:users,id',
+                'qa_lead'               => 'nullable|string|max:120',
+                'qa_lead_id'            => 'nullable',
                 'summary'               => 'nullable|string|max:1000',
             ]);
         } else {
@@ -214,12 +229,22 @@ class VendorAuditController extends Controller
             // kategori material, ganti Rule::exists ke scope material_type.
             $data = $request->validate([
                 'questionnaire_form_id' => 'required|exists:vendor_audit_questionnaire_forms,id',
-                'qa_lead_id'            => 'nullable|exists:users,id',
+                'qa_lead'               => 'nullable|string|max:120',
+                'qa_lead_id'            => 'nullable',
                 'summary'               => 'nullable|string|max:1000',
             ]);
         }
 
-        $audit = DB::transaction(function () use ($application, $qualification, $auditType, $data, $workflow) {
+        $qaLeadText = $data['qa_lead'] ?? $request->input('qa_lead');
+        $qaLeadUser = null;
+        if (!empty($qaLeadText)) {
+            $qaLeadUser = User::where('name', $qaLeadText)->first();
+        } elseif (!empty($data['qa_lead_id'])) {
+            $qaLeadUser = User::find($data['qa_lead_id']);
+            $qaLeadText = optional($qaLeadUser)->name;
+        }
+
+        $audit = DB::transaction(function () use ($application, $qualification, $auditType, $data, $qaLeadText, $qaLeadUser, $workflow) {
             $payload = [
                 'vendor_application_id'   => $application->id,
                 'vendor_qualification_id' => $qualification->id,
@@ -227,9 +252,13 @@ class VendorAuditController extends Controller
                 'status'                  => $auditType === VendorAudit::TYPE_ON_DESK
                     ? VendorAudit::STATUS_QUESTIONNAIRE_PROGRESS
                     : VendorAudit::STATUS_IN_PROGRESS,
-                'qa_lead_id'              => $data['qa_lead_id'] ?? Auth::id(),
+                'qa_lead_id'              => optional($qaLeadUser)->id ?? Auth::id(),
                 'created_by'              => Auth::id(),
             ];
+
+            if (\Illuminate\Support\Facades\Schema::hasColumn('vendor_audits', 'qa_lead_name')) {
+                $payload['qa_lead_name'] = $qaLeadText;
+            }
 
             if ($auditType === VendorAudit::TYPE_ON_SITE) {
                 $payload = array_merge($payload, [
@@ -295,72 +324,64 @@ class VendorAuditController extends Controller
         ]);
 
         DB::transaction(function () use ($audit, $data, $workflow) {
-            $verdictMap = [
-                'approved'       => VendorAudit::STATUS_COMPLETED,
-                'rejected'       => VendorAudit::STATUS_REJECTED,
-                'need_revision'  => VendorAudit::STATUS_NEED_REVISION,
-            ];
             $categoryMap = [
                 'approved' => 'terekomendasi',
                 'rejected' => 'tdk_rekomendasi',
             ];
-            $status = $verdictMap[$data['verdict']] ?? VendorAudit::STATUS_NEED_REVISION;
+            $isNeedRevision = $data['verdict'] === 'need_revision';
+            $status = $isNeedRevision ? VendorAudit::STATUS_NEED_REVISION : VendorAudit::STATUS_PENDING_MANAGER;
             $category = $categoryMap[$data['verdict']] ?? $audit->audit_result_category;
+            $revisionNotes = array_values(array_filter(array_map(function ($note) {
+                return is_string($note) ? trim($note) : '';
+            }, $data['revision_notes'] ?? [])));
 
             $audit->update([
                 'status'                       => $status,
                 'audit_result_category'        => $category,
-                'questionnaire_revision_notes' => $data['revision_notes'] ?? null,
+                'questionnaire_revision_notes' => $isNeedRevision
+                    ? ($revisionNotes ?: null)
+                    : $audit->questionnaire_revision_notes,
                 'summary'                      => $data['summary'] ?? $audit->summary,
-                'completed_at'                 => in_array($status, [VendorAudit::STATUS_COMPLETED, VendorAudit::STATUS_REJECTED])
-                    ? now()
-                    : $audit->completed_at,
+                'manager_approved_by'          => null,
+                'manager_approved_at'          => null,
             ]);
 
             $application = $audit->application;
 
-            if ($status === VendorAudit::STATUS_COMPLETED) {
-                $workflow->transition(
-                    $application,
-                    VendorApplication::STATUS_APPROVED,
-                    'audit_on_desk_approved',
-                    [
-                        'approved_by'  => Auth::id(),
-                        'approved_at'  => now(),
-                        'valid_until'  => now()->addYears(5)->toDateString(),
-                    ],
-                    Auth::user(),
-                    ['audit_id' => $audit->id]
-                );
-            } elseif ($status === VendorAudit::STATUS_REJECTED) {
-                $workflow->transition(
-                    $application,
-                    VendorApplication::STATUS_REJECTED,
-                    'audit_on_desk_rejected',
-                    [],
-                    Auth::user(),
-                    ['audit_id' => $audit->id]
-                );
-            } else {
+            if ($isNeedRevision) {
                 $workflow->record($application, 'audit_on_desk_need_revision', Auth::user(), [
                     'audit_id' => $audit->id,
-                    'notes'    => $data['revision_notes'] ?? null,
+                    'notes'    => $revisionNotes ?: null,
+                ]);
+            } else {
+                $workflow->record($application, 'audit_on_desk_pending_manager', Auth::user(), [
+                    'audit_id' => $audit->id,
+                    'verdict'  => $data['verdict'],
+                    'category' => $category,
                 ]);
             }
         });
 
-        // 👱‍♀️ Ponytail: Send On-Desk notification email via Service
-        $notification->auditQuestionnaireVerified($audit);
+        $freshStatus = $audit->fresh()->status;
+        if ($freshStatus === VendorAudit::STATUS_NEED_REVISION) {
+            $notification->auditQuestionnaireVerified($audit);
+        } elseif ($freshStatus === VendorAudit::STATUS_PENDING_MANAGER) {
+            $notification->auditAwaitingManagerApproval($audit);
+        }
 
         return redirect()
             ->route('qa.audit.show', $audit->id)
-            ->with('success', 'Verifikasi questionnaire disimpan.');
+            ->with('success', $audit->fresh()->status === VendorAudit::STATUS_NEED_REVISION
+                ? 'Questionnaire dikembalikan ke vendor untuk revisi.'
+                : 'Hasil verifikasi questionnaire disimpan dan menunggu persetujuan Manager.');
     }
 
-
-
-
-    public function storeResult(Request $request, int $auditId, VendorApplicationWorkflowService $workflow, VendorApplicationNotificationService $notification)
+    public function storeResult(
+        Request $request,
+        int $auditId,
+        VendorApplicationWorkflowService $workflow,
+        VendorApplicationNotificationService $notification
+    )
     {
         $this->authorizeQaAccess();
 
@@ -374,76 +395,277 @@ class VendorAuditController extends Controller
             422
         );
 
-        $data = $request->validate([
-            'audit_result_file'     => 'required|file|max:10240',
+        $rules = [
             'audit_result_category' => 'required|in:terekomendasi,tdk_rekomendasi,on_hold',
             'summary'               => 'required|string|max:2000',
+        ];
+        $rules['audit_result_file'] = $audit->audit_result_path ? 'nullable|file|max:10240' : 'required|file|max:10240';
+
+        $data = $request->validate($rules);
+
+        $path = $audit->audit_result_path;
+        if ($request->hasFile('audit_result_file')) {
+            if ($audit->audit_result_path && Storage::disk('public')->exists($audit->audit_result_path)) {
+                Storage::disk('public')->delete($audit->audit_result_path);
+            }
+            $path = $request->file('audit_result_file')->store('audit-results', 'public');
+        }
+
+        DB::transaction(function () use ($audit, $data, $path, $workflow) {
+            $audit->update([
+                'audit_result_path'     => $path,
+                'audit_result_category' => $data['audit_result_category'],
+                'summary'               => $data['summary'],
+                'status'                => VendorAudit::STATUS_PENDING_MANAGER,
+                'manager_approved_by'   => null,
+                'manager_approved_at'   => null,
+            ]);
+
+            $workflow->record(
+                $audit->application,
+                'audit_on_site_pending_manager',
+                Auth::user(),
+                [
+                    'audit_id' => $audit->id,
+                    'category' => $data['audit_result_category'],
+                    'reason'   => $data['summary'] ?? null,
+                ]
+            );
+        });
+
+        $notification->auditAwaitingManagerApproval($audit);
+
+        return redirect()
+            ->route('qa.audit.show', $audit->id)
+            ->with('success', 'Hasil audit berhasil diunggah dan diteruskan untuk persetujuan Manager.');
+    }
+
+    public function managerApprove(
+        Request $request,
+        int $auditId,
+        VendorApplicationWorkflowService $workflow,
+        VendorApplicationNotificationService $notification
+    ) {
+        $user = Auth::user();
+        abort_unless($user && $user->can('audit-verify-manager'), 403);
+
+        $audit = VendorAudit::with('application')->findOrFail($auditId);
+        abort_unless(
+            $audit->status === VendorAudit::STATUS_PENDING_MANAGER,
+            422,
+            'Audit tidak dalam status menunggu persetujuan Manager.'
+        );
+
+        $data = $request->validate([
+            'manager_note' => 'nullable|string|max:2000',
         ]);
 
-        $path = $request->file('audit_result_file')->store('audit-results', 'public');
-
-        $category = $data['audit_result_category'];
+        $category = $audit->audit_result_category ?: 'terekomendasi';
         $newAuditStatus = VendorAudit::STATUS_COMPLETED;
         $newAppStatus = VendorApplication::STATUS_APPROVED;
         $transitionReason = 'audit_final_approved';
-        $attributes = [];
+        $attributes = [
+            'approved_by' => $user->id,
+            'approved_at' => now(),
+            'valid_until' => now()->addYears(5)->toDateString(),
+        ];
 
         if ($category === 'tdk_rekomendasi') {
             $newAuditStatus = VendorAudit::STATUS_REJECTED;
             $newAppStatus = VendorApplication::STATUS_REJECTED;
             $transitionReason = 'audit_final_rejected';
+            $attributes = [];
         } elseif ($category === 'on_hold') {
             $newAuditStatus = VendorAudit::STATUS_COMPLETED;
             $newAppStatus = VendorApplication::STATUS_ON_HOLD;
             $transitionReason = 'audit_final_on_hold';
+            $attributes = [];
         }
 
-        if ($newAppStatus === VendorApplication::STATUS_APPROVED) {
-            $attributes = [
-                'approved_by' => Auth::id(),
-                'approved_at' => now(),
-                'valid_until' => now()->addYears(5)->toDateString(),
-            ];
-        }
-
-        DB::transaction(function () use ($audit, $data, $path, $workflow, $newAuditStatus, $newAppStatus, $transitionReason, $attributes) {
-            // Delete old file if exists
-            if ($audit->audit_result_path && \Storage::disk('public')->exists($audit->audit_result_path)) {
-                \Storage::disk('public')->delete($audit->audit_result_path);
-            }
-
+        DB::transaction(function () use ($audit, $data, $user, $workflow, $newAuditStatus, $newAppStatus, $transitionReason, $attributes) {
             $audit->update([
-                'audit_result_path'     => $path,
-                'audit_result_category' => $data['audit_result_category'],
-                'summary'               => $data['summary'],
-                'status'                => $newAuditStatus,
-                'completed_at'          => now(),
+                'status'              => $newAuditStatus,
+                'completed_at'        => now(),
+                'manager_approved_by' => $user->id,
+                'manager_approved_at' => now(),
+                'manager_note'        => $data['manager_note'] ?? null,
             ]);
 
-            // Transition application status
             $workflow->transition(
                 $audit->application,
                 $newAppStatus,
                 $transitionReason,
                 $attributes,
-                Auth::user(),
-                ['audit_id' => $audit->id, 'reason' => $data['summary'] ?? null]
+                $user,
+                [
+                    'audit_id'     => $audit->id,
+                    'manager_note' => $data['manager_note'] ?? null,
+                ]
             );
         });
 
-        // Send email notification via Service
-        $notification->auditOnSiteResult($audit);
+        if ($audit->isOnDesk()) {
+            $notification->auditQuestionnaireVerified($audit);
+        } else {
+            $notification->auditOnSiteResult($audit);
+        }
 
         return redirect()
             ->route('qa.audit.show', $audit->id)
-            ->with('success', 'Hasil audit berhasil diunggah dan status permohonan vendor telah diperbarui.');
+            ->with('success', 'Persetujuan Manager berhasil disimpan dan status permohonan vendor diperbarui.');
     }
 
+    public function managerReject(
+        Request $request,
+        int $auditId,
+        VendorApplicationWorkflowService $workflow
+    ) {
+        $user = Auth::user();
+        abort_unless($user && $user->can('audit-verify-manager'), 403);
 
+        $audit = VendorAudit::with('application')->findOrFail($auditId);
+        abort_unless(
+            $audit->status === VendorAudit::STATUS_PENDING_MANAGER,
+            422,
+            'Audit tidak dalam status menunggu persetujuan Manager.'
+        );
+
+        $data = $request->validate([
+            'manager_note' => 'required|string|max:2000',
+        ]);
+
+        $returnStatus = $audit->isOnDesk()
+            ? VendorAudit::STATUS_QUESTIONNAIRE_SUBMITTED
+            : VendorAudit::STATUS_IN_PROGRESS;
+
+        DB::transaction(function () use ($audit, $data, $user, $workflow, $returnStatus) {
+            $audit->update([
+                'status'              => $returnStatus,
+                'completed_at'        => null,
+                'manager_approved_by' => null,
+                'manager_approved_at' => null,
+                'manager_note'        => $data['manager_note'],
+            ]);
+
+            $workflow->record(
+                $audit->application,
+                'audit_manager_rejected',
+                $user,
+                [
+                    'audit_id' => $audit->id,
+                    'notes'    => [$data['manager_note']],
+                ]
+            );
+        });
+
+        $notification->auditAwaitingManagerApproval($audit);
+
+        return redirect()
+            ->route('qa.audit.show', $audit->id)
+            ->with('success', 'Hasil audit dikembalikan ke QA / Apoteker untuk ditinjau ulang.');
+    }
+
+    public function downloadQuestionnaire(int $auditId)
+    {
+        $this->authorizeAuditViewAccess();
+
+        $audit = VendorAudit::with([
+            'application.user',
+            'application.general',
+            'application.categories',
+            'questionnaireForm',
+        ])->findOrFail($auditId);
+        abort_unless($audit->audit_type === VendorAudit::TYPE_ON_DESK, 404);
+
+        $questions = $this->loadOnDeskQuestions($audit);
+        $payload = $audit->questionnaire_payload ?? [];
+        $fileName = 'kuesioner-audit-' . ($audit->application->application_number ?: $audit->id) . '.xlsx';
+        $safeFileName = preg_replace('/[^A-Za-z0-9\-_\.]/', '-', $fileName);
+
+        $writer = SimpleExcelWriter::streamDownload($safeFileName);
+        foreach ($questions as $index => $q) {
+            $val = $payload[$q->id] ?? null;
+            if ($q->answer_type === \App\Models\VendorAuditQuestionTemplate::TYPE_DOCUMENT) {
+                $answerText = $val
+                    ? collect((array) $val)->map(function ($p) {
+                        return asset('storage/' . $p);
+                    })->implode(', ')
+                    : '-';
+            } elseif (is_array($val)) {
+                $answerText = implode(', ', $val);
+            } else {
+                $answerText = ($val !== null && $val !== '') ? (string) $val : '-';
+                $detailVal = $payload["{$q->id}_detail"] ?? null;
+                if (is_string($detailVal) && trim($detailVal) !== '') {
+                    $answerText .= ' (' . trim($detailVal) . ')';
+                }
+            }
+
+            $writer->addRow([
+                'No'             => $index + 1,
+                'Bagian'         => $q->section ?: 'General',
+                'Pertanyaan'     => $q->question,
+                'Jawaban Vendor' => $answerText,
+            ]);
+        }
+
+        return $writer->toBrowser();
+    }
+
+    public function printQuestionnaire(Request $request, int $auditId): View
+    {
+        $this->authorizeAuditViewAccess();
+
+        $lang = $request->query('lang');
+        if (is_string($lang) && in_array($lang, ['id', 'en', 'zh'], true)) {
+            app()->setLocale($lang);
+        }
+
+        $audit = VendorAudit::with([
+            'application.user',
+            'application.general',
+            'application.categories',
+            'questionnaireForm',
+            'qaLead',
+            'managerApprover',
+        ])->findOrFail($auditId);
+        abort_unless($audit->audit_type === VendorAudit::TYPE_ON_DESK, 404);
+
+        return view('admin.audit.print-questionnaire', [
+            'audit'           => $audit,
+            'application'     => $audit->application,
+            'questions'       => $this->loadOnDeskQuestions($audit),
+            'revisionHistory' => $this->auditRevisionHistory($audit),
+        ]);
+    }
+
+    private function loadOnDeskQuestions(VendorAudit $audit)
+    {
+        if ($audit->questionnaire_form_id) {
+            return \App\Models\VendorAuditQuestionTemplate::forForm($audit->questionnaire_form_id);
+        }
+
+        $categoryIds = $audit->application->categories->pluck('category_id')->all();
+        return \App\Models\VendorAuditQuestionTemplate::forCategories($categoryIds);
+    }
+
+    private function auditRevisionHistory(VendorAudit $audit)
+    {
+        return $audit->application->activityLogs()
+            ->whereIn('action', ['audit_on_desk_need_revision', 'audit_manager_rejected'])
+            ->with('user')
+            ->latest()
+            ->get()
+            ->filter(function ($log) use ($audit) {
+                $meta = $log->metadata ?? [];
+                return isset($meta['audit_id']) && (int) $meta['audit_id'] === (int) $audit->id;
+            })
+            ->values();
+    }
 
     private function qaUsers()
     {
-        return User::role(self::QA_ROLES)
+        return User::permission('audit-list')
             ->orderBy('name')
             ->get(['id', 'name', 'email']);
     }
@@ -451,6 +673,12 @@ class VendorAuditController extends Controller
     private function authorizeQaAccess(): void
     {
         $user = Auth::user();
-        abort_unless($user && $user->hasAnyRole(self::QA_ROLES), 403);
+        abort_unless($user && $user->can('audit-list'), 403);
+    }
+
+    private function authorizeAuditViewAccess(): void
+    {
+        $user = Auth::user();
+        abort_unless($user && ($user->can('audit-list') || $user->can('supplier-detail')), 403);
     }
 }

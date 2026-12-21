@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\VendorApplicationApproved;
+use App\Mail\VendorApplicationAwaitingManagerApproval;
 use App\Mail\VendorApplicationAutoVerified;
 use App\Mail\VendorApplicationNeedsRevision;
 use App\Mail\VendorApplicationRevisionSubmittedToProcurement;
@@ -16,6 +17,7 @@ use App\Mail\VendorRiskAssessmentMediumRisk;
 use App\Mail\VendorRequalificationTriggered;
 use Carbon\Carbon;
 use App\Models\User;
+use Spatie\Permission\Models\Permission;
 use App\Models\VendorApplication;
 use App\Models\VendorQualification;
 use Illuminate\Mail\Mailable;
@@ -72,15 +74,8 @@ class VendorApplicationNotificationService
 
     private function submissionReviewerEmails(): array
     {
-        return collect($this->roleEmails([
-            'Super Admin',
-            'Admin IT',
-            'Procurement',
-            'Verifikator',
-            'Quality Assurance',
-        ]))
+        return collect($this->permissionEmails('notify-procurement-verification'))
             ->merge(config('mail.procurement_recipients', []))
-            ->merge(config('mail.qa_recipients', []))
             ->filter()
             ->unique()
             ->values()
@@ -107,20 +102,42 @@ class VendorApplicationNotificationService
             return;
         }
 
+        if ($application->status === VendorApplication::STATUS_VERIFIED_ADMIN) {
+            $application->loadMissing('verifier');
+            $deadline = app(ProcurementVerificationService::class)->verificationDeadline($application);
+            $verifierName = optional($application->verifier)->name;
+
+            $mail = new VendorApplicationAwaitingManagerApproval(
+                $application,
+                $this->applicationNumber($application),
+                $deadline,
+                $verifierName
+            );
+
+            $this->queue(
+                $this->procurementManagerEmails(),
+                $mail,
+                $application,
+                'verified_admin_manager'
+            );
+            return;
+        }
+
         if ($application->status !== VendorApplication::STATUS_VERIFIED) {
             return;
         }
 
         if ($application->auto_verified) {
             $mail = new VendorApplicationAutoVerified($application, $this->applicationNumber($application));
-            $recipients = collect($this->procurementEmails())
-                ->merge($application->user ? [$application->user->email] : [])
-                ->filter()
-                ->unique()
-                ->values()
-                ->all();
-
-            $this->queue($recipients, $mail, $application, 'verified_auto');
+            // Kirim ke tim pengadaan yang berwenang
+            $this->queue($this->procurementEmails(), $mail, $application, 'verified_auto_procurement');
+            // Kirim ke vendor
+            $this->queue(
+                $application->user ? [$application->user->email] : [],
+                $mail,
+                $application,
+                'verified_auto_vendor'
+            );
             return;
         }
 
@@ -184,8 +201,8 @@ class VendorApplicationNotificationService
 
     private function riskAssessmentNotificationEmails(): array
     {
-        return collect($this->roleEmails(['Super Admin', 'Admin IT', 'Procurement', 'Quality Assurance']))
-            // ->merge(config('mail.akuntansi', []))
+        return collect($this->permissionEmails('notify-qa-risk-assessment'))
+            ->merge(config('mail.qa_recipients', []))
             ->filter()
             ->unique()
             ->values()
@@ -213,20 +230,13 @@ class VendorApplicationNotificationService
         $number = $this->applicationNumber($application);
 
         $vendorRecipients = $application->user ? [$application->user->email] : [];
-        $qaRecipients = $this->qaNotificationEmails();
 
+        // Email hasil verifikasi kuesioner murni ditujukan untuk vendor
         $this->queue(
             $vendorRecipients,
             new \App\Mail\VendorAuditOnDeskNotification($application, $audit, $number),
             $application,
             'audit_questionnaire_verified_vendor'
-        );
-
-        $this->queue(
-            $qaRecipients,
-            new \App\Mail\VendorAuditOnDeskNotification($application, $audit, $number),
-            $application,
-            'audit_questionnaire_verified_qa'
         );
     }
 
@@ -278,6 +288,20 @@ class VendorApplicationNotificationService
         );
     }
 
+    public function auditAwaitingManagerApproval(\App\Models\VendorAudit $audit): void
+    {
+        $application = $audit->application;
+        $application->loadMissing(['user', 'general']);
+        $number = $this->applicationNumber($application);
+
+        $this->queue(
+            $this->permissionEmails('notify-qa-manager'),
+            new \App\Mail\VendorAuditAwaitingManagerApprovalMail($application, $audit, $number),
+            $application,
+            'audit_awaiting_manager_approval'
+        );
+    }
+
     public function requalificationTriggered(
         VendorApplication $application,
         string $reason
@@ -300,7 +324,18 @@ class VendorApplicationNotificationService
 
     private function qaNotificationEmails(): array
     {
-        return collect($this->roleEmails(['Super Admin', 'Admin IT', 'Quality Assurance']))
+        return collect($this->permissionEmails('notify-qa-audit'))
+            ->merge(config('mail.qa_recipients', []))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    private function procurementManagerEmails(): array
+    {
+        return collect($this->permissionEmails('notify-procurement-manager'))
+            ->merge(config('mail.procurement_manager_recipients', []))
             ->filter()
             ->unique()
             ->values()
@@ -309,7 +344,7 @@ class VendorApplicationNotificationService
 
     private function procurementEmails(): array
     {
-        return collect($this->roleEmails(['Super Admin', 'Admin IT', 'Procurement', 'Verifikator']))
+        return collect($this->permissionEmails('notify-procurement-verification'))
             ->merge(config('mail.procurement_recipients', []))
             ->filter()
             ->unique()
@@ -317,12 +352,15 @@ class VendorApplicationNotificationService
             ->all();
     }
 
-    private function roleEmails(array $roles): array
+    private function permissionEmails(string $permission): array
     {
-        return User::whereHas('roles', function ($query) use ($roles) {
-            $query->whereIn('name', $roles);
-        })
+        if (!Permission::where('name', $permission)->where('guard_name', 'web')->exists()) {
+            return [];
+        }
+
+        return User::permission($permission)
             ->where('is_active', true)
+            ->whereNotNull('email')
             ->pluck('email')
             ->filter()
             ->all();
@@ -332,7 +370,8 @@ class VendorApplicationNotificationService
         array $recipients,
         Mailable $mail,
         VendorApplication $application,
-        string $trigger
+        string $trigger,
+        ?string $locale = null
     ): void {
         $recipients = collect($recipients)->filter()->unique()->values()->all();
 
@@ -344,6 +383,15 @@ class VendorApplicationNotificationService
             return;
         }
 
+        // Tentukan target locale:
+        // Untuk vendor: ambil dari user->locale ?: 'en' (default fallback vendor: en)
+        // Untuk internal staff: default 'id'
+        $targetLocale = $locale ?: ($this->isVendorTrigger($trigger)
+            ? (optional($application->user)->locale ?: 'en')
+            : 'id');
+
+        $mail->locale($targetLocale);
+
         try {
             Mail::to($recipients)->queue($mail);
         } catch (\Throwable $e) {
@@ -353,6 +401,12 @@ class VendorApplicationNotificationService
                 'error' => $e->getMessage(),
             ]);
         }
+    }
+
+    private function isVendorTrigger(string $trigger): bool
+    {
+        return strpos($trigger, '_vendor') !== false
+            || in_array($trigger, ['need_revision', 'verified_manual', 'requalification_triggered'], true);
     }
 
     private function applicationNumber(VendorApplication $application): string

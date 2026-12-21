@@ -92,7 +92,7 @@
             <div class="verif-summary-row mt-6">
                 <span class="verif-pill pending">
                     <i class="flaticon-profile-1 icon-xs"></i>
-                    QA Lead: {{ optional($audit->qaLead)->name ?? '—' }}
+                    QA Lead: {{ $audit->qa_lead_name ?: (optional($audit->qaLead)->name ?? '—') }}
                 </span>
                 <span class="verif-pill pending">
                     <i class="flaticon-calendar-with-a-clock-time-tools icon-xs"></i>
@@ -119,6 +119,7 @@
     @endif
 
     {{-- ==================== VERIFIKASI KUESIONER (ON DESK) ==================== --}}
+    @can('audit-verify')
     @if (
         $audit->audit_type === \App\Models\VendorAudit::TYPE_ON_DESK &&
             $audit->status === \App\Models\VendorAudit::STATUS_QUESTIONNAIRE_SUBMITTED)
@@ -145,7 +146,7 @@
                     <div class="form-group row">
                         <label class="col-3 col-form-label font-weight-bold text-right text-dark">Keputusan</label>
                         <div class="col-6">
-                            <x-vendor-select name="verdict" :options="[
+                            <x-vendor-select id="verdict_select" name="verdict" :options="[
                                 'approved' => 'Setujui & Approve Vendor',
                                 'need_revision' => 'Kembalikan untuk Revisi',
                                 'rejected' => 'Tolak Vendor',
@@ -195,8 +196,81 @@
             </div>
         </div>
     @endif
+    @endcan
+
+    @if (
+        $audit->status === \App\Models\VendorAudit::STATUS_PENDING_MANAGER)
+        <div class="card card-custom mb-5"
+            style="border-radius:var(--radius-lg);box-shadow:var(--shadow-md);border:none;">
+            <div class="card-header border-bottom-0 pt-6 pb-0">
+                <div class="card-title">
+                    <span class="card-icon">
+                        <i class="fas fa-user-shield text-primary"></i>
+                    </span>
+                    <h5 class="card-label font-weight-bolder" style="color:var(--text-primary);">Persetujuan Manager
+                        (Level 2)</h5>
+                </div>
+            </div>
+            <div class="card-body">
+                @php
+                    $catMap = [
+                        'terekomendasi' => ['badge' => 'badge-light-success text-success', 'label' => 'TEREKOMENDASI'],
+                        'tdk_rekomendasi' => ['badge' => 'badge-light-danger text-danger', 'label' => 'TIDAK REKOMENDASI'],
+                        'on_hold' => ['badge' => 'badge-light-warning text-warning', 'label' => 'ON HOLD'],
+                    ];
+                    $catInfo = $catMap[$audit->audit_result_category] ?? ['badge' => 'badge-light-primary text-primary', 'label' => strtoupper((string) ($audit->audit_result_category ?: 'TEREKOMENDASI'))];
+                @endphp
+                <div class="alert alert-custom alert-light-primary mb-5" role="alert">
+                    <div class="alert-icon"><i class="fas fa-user-clock text-primary"></i></div>
+                    <div class="alert-text">
+                        Hasil audit dari QA / Apoteker dengan rekomendasi
+                        <span class="badge {{ $catInfo['badge'] }} font-weight-bolder ml-1">{{ $catInfo['label'] }}</span>
+                        menunggu persetujuan Manager sebelum status vendor diperbarui (termasuk masuk ke daftar
+                        <strong>Supplier Terekomendasi</strong> bila disetujui).
+                    </div>
+                </div>
+
+                @can('audit-verify-manager')
+                    <div class="row">
+                        <div class="col-lg-6 mb-4 mb-lg-0">
+                            <form method="POST" action="{{ route('qa.audit.manager.approve', $audit->id) }}">
+                                @csrf
+                                <div class="form-group">
+                                    <label class="font-weight-bold text-dark">Catatan Persetujuan Manager (Opsional)</label>
+                                    <textarea name="manager_note" rows="3" class="form-control"
+                                        placeholder="Tuliskan catatan persetujuan Manager...">{{ old('manager_note') }}</textarea>
+                                </div>
+                                <button type="submit" class="btn btn-success font-weight-bolder">
+                                    <i class="fas fa-check-circle mr-1"></i> Setujui Hasil Audit
+                                </button>
+                            </form>
+                        </div>
+                        <div class="col-lg-6">
+                            <form method="POST" action="{{ route('qa.audit.manager.reject', $audit->id) }}">
+                                @csrf
+                                <div class="form-group">
+                                    <label class="font-weight-bold text-dark">Alasan Pengembalian ke QA / Apoteker <span
+                                            class="text-danger">*</span></label>
+                                    <textarea name="manager_note" rows="3" class="form-control" required
+                                        placeholder="Tuliskan alasan mengapa hasil audit perlu ditinjau ulang..."></textarea>
+                                </div>
+                                <button type="submit" class="btn btn-outline-warning font-weight-bolder">
+                                    <i class="fas fa-undo-alt mr-1"></i> Kembalikan ke QA / Apoteker
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                @else
+                    <div class="text-muted font-size-sm font-italic">
+                        <i class="fas fa-lock mr-1"></i> Menunggu persetujuan oleh akun dengan wewenang Manager.
+                    </div>
+                @endcan
+            </div>
+        </div>
+    @endif
 
     <x-document-preview />
+    @include('admin.audit.partials.print-questionnaire-modal')
 
 @endsection
 
@@ -303,6 +377,23 @@
 
             // Initialize verdict status
             $('#verdict_select').trigger('change');
+
+            // Loading animation saat submit keputusan audit (QA / Manager / On-Site)
+            $(document).on('submit', 'form[method="POST"]', function() {
+                if (typeof Swal === 'undefined') return;
+                Swal.fire({
+                    title: '',
+                    html: '<div class="swal-verif-loading">' +
+                        '<div class="swal-verif-loader" aria-hidden="true"></div>' +
+                        '<div class="swal-verif-loading-text">Memproses' +
+                        '<span class="swal-verif-loading-dots"><span></span><span></span><span></span></span>' +
+                        '</div>' +
+                        '</div>',
+                    allowOutsideClick: false,
+                    allowEscapeKey: false,
+                    showConfirmButton: false
+                });
+            });
         });
     </script>
 @endpush

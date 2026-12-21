@@ -1,10 +1,20 @@
 @php
     $dokumenList = [
-        ['name' => 'dok_nib', 'label' => __('doc_nib'), 'type' => 'General'],
-        ['name' => 'dok_npwp', 'label' => __('doc_npwp'), 'type' => 'General'],
-        ['name' => 'dok_company_profile', 'label' => __('doc_company_profile'), 'type' => 'General'],
+        ['name' => 'dok_nib', 'label' => __('doc_nib'), 'type' => 'General', 'required' => true],
+        ['name' => 'dok_npwp', 'label' => __('doc_npwp'), 'type' => 'General', 'required' => true],
+        [
+            'name' => 'dok_company_profile',
+            'label' => __('doc_company_profile'),
+            'type' => 'General',
+            'required' => true,
+        ],
         ['name' => 'dok_struktur_org', 'label' => __('doc_struktur_org'), 'type' => 'General'],
-        ['name' => 'dok_sertifikat_halal', 'label' => __('doc_sertifikat_halal'), 'type' => 'General'],
+        [
+            'name' => 'dok_sertifikat_halal',
+            'label' => __('doc_sertifikat_halal'),
+            'type' => 'General',
+            'required' => true,
+        ],
         // Khusus Lokal
         ['name' => 'dok_akte_pendirian', 'label' => __('doc_akte_pendirian'), 'type' => 'Local Vendor Only'],
         ['name' => 'dok_akte_direksi', 'label' => __('doc_akte_direksi'), 'type' => 'Local Vendor Only'],
@@ -32,14 +42,42 @@
     ];
 @endphp
 
+@push('style')
+    <style>
+        .doc-item.status-error {
+            border-left-color: #f64e60 !important;
+            background-color: #fff9f9 !important;
+        }
+
+        .doc-item.status-error:hover {
+            background-color: #fff2f2 !important;
+        }
+
+        .doc-item.status-error .doc-icon-wrapper {
+            background-color: #ffe2e5 !important;
+        }
+
+        .doc-item.status-error .doc-icon-wrapper i {
+            color: #f64e60 !important;
+        }
+
+        .doc-item.status-error .file-name-text {
+            display: none !important;
+        }
+    </style>
+@endpush
+
 <div class="form-section-title mb-4">{{ __('attached_documents') }}</div>
-<p class="text-muted mb-8">
-    {{ __('documents_optional_hint') }}
-</p>
+@if (!$isReadOnly)
+    <p class="text-muted mb-8">
+        {{ __('documents_hint') }}
+    </p>
+@endif
 
 <div class="modern-doc-list">
     @foreach (collect($dokumenList)->groupBy('type') as $type => $items)
-        <h5 class="text-primary font-weight-bold mb-4 mt-6">{{ $type === 'General' ? __('general_documents') : __('local_vendor_documents') }}</h5>
+        <h5 class="text-primary font-weight-bold mb-4 mt-6">
+            {{ $type === 'General' ? __('general_documents') : __('local_vendor_documents') }}</h5>
         <div class="list-container mb-4">
             @foreach ($items as $dok)
                 @php
@@ -52,24 +90,37 @@
                     id="item-{{ $dok['name'] }}" data-field-name="{{ $dok['name'] }}">
                     <div class="doc-info">
                         <div class="doc-icon-wrapper">
-                            <i class="flaticon2-file icon-lg"></i>
+                            <i class="fas fa-file-alt icon-lg"></i>
                         </div>
                         <div class="doc-text">
-                            <span class="doc-label text-dark-75 font-weight-bolder">{{ $dok['label'] }}</span>
+                            <span class="doc-label text-dark-75 font-weight-bolder">{{ $dok['label'] }}@if (!empty($dok['required']))
+                                    <span class="text-danger ml-1 font-weight-bold"
+                                        title="{{ __('required') }}">*</span>
+                                @endif
+                            </span>
                             <div class="doc-meta">
                                 @if ($isUploaded)
+                                    @php
+                                        $cleanDocName = preg_replace(
+                                            '/^\d+_\d+_|^\d+_/',
+                                            '',
+                                            $docData['original_name'] ?? '',
+                                        );
+                                    @endphp
                                     <span class="text-success font-weight-bold file-name-text">
-                                        <i class="ki ki-check-circle icon-nm"></i> {{ $docData['original_name'] }}
+                                        <i class="fas fa-check-circle mr-1"></i> {{ $cleanDocName }}
                                     </span>
                                 @else
-                                    <span class="text-muted file-name-text">{{ __('no_file_selected') }}</span>
+                                    <span
+                                        class="text-muted file-name-text">{{ $isReadOnly ? __('status_not_uploaded') : __('no_file_selected') }}</span>
                                 @endif
                                 <div class="upload-status mt-1"
                                     style="display:none; font-size:0.78rem; font-weight:600;"></div>
                                 @if ($revisionNote)
                                     <div class="revision-note-message text-danger font-weight-bold mt-1"
                                         data-revision-field="{{ $dok['name'] }}">
-                                        <i class="fas fa-exclamation-circle mr-1"></i> {{ __('revision') }}: {{ $revisionNote }}
+                                        <i class="fas fa-exclamation-circle mr-1"></i> {{ __('revision') }}:
+                                        {{ $revisionNote }}
                                     </div>
                                 @endif
                             </div>
@@ -81,18 +132,17 @@
                             <a href="{{ asset('storage/templates/' . $dok['template']) }}" target="_blank"
                                 class="btn btn-light-warning btn-icon btn-sm mr-2 btn-download-template"
                                 title="{{ __('download_template') }} {{ $dok['label'] }}">
-                                <i class="flaticon2-download icon-md"></i>
+                                <i class="fas fa-download icon-md"></i>
                             </a>
                         @endif
 
-                        @if ($isUploaded)
-                            <button type="button" data-url="{{ $docData['url'] ?? '' }}"
-                                data-title="{{ __('preview') }} {{ $dok['label'] ?? __('document') }}"
-                                class="btn btn-light-success btn-icon btn-sm mr-2 btn-preview-doc"
-                                title="{{ __('click_preview_document') }}" @if (empty($docData['url'])) disabled @endif>
-                                <i class="flaticon-eye icon-md"></i>
-                            </button>
-                        @endif
+                        <button type="button" data-url="{{ $docData['url'] ?? '' }}"
+                            data-title="{{ __('preview') }} {{ $dok['label'] ?? __('document') }}"
+                            class="btn btn-light-success btn-icon btn-sm mr-2 btn-preview-doc {{ !$isUploaded ? 'd-none' : '' }}"
+                            title="{{ __('click_preview_document') }}"
+                            @if (empty($docData['url'])) disabled @endif>
+                            <i class="fas fa-eye icon-md"></i>
+                        </button>
 
                         @if (!$isReadOnly)
                             <label class="btn btn-light-primary btn-sm font-weight-bold mb-0 btn-upload">
@@ -116,15 +166,53 @@
                     if (!this.files || !this.files[0]) return;
                     const container = this.closest('.doc-item');
                     if (!container) return;
+                    container.classList.remove('status-error', 'border', 'border-danger');
+                    container.querySelectorAll('.doc-error-msg, .invalid-feedback.dynamic-error')
+                        .forEach(el => el.remove());
                     const fileNameDisplay = container.querySelector('.file-name-text');
                     const btnText = container.querySelector('.btn-upload span');
                     if (fileNameDisplay) {
+                        fileNameDisplay.style.display = '';
                         fileNameDisplay.innerHTML =
-                            `<i class="flaticon-upload text-primary"></i> {{ __('file_selected') }}: <strong>${this.files[0].name}</strong>`;
+                            `<i class="fas fa-upload text-primary mr-1"></i> {{ __('file_selected') }}: <strong>${this.files[0].name}</strong>`;
                     }
                     if (btnText) btnText.textContent = "{{ __('change') }}";
                 });
             });
+        });
+
+        // Instant preview saat upload dokumen Step 8 selesai via AJAX
+        $(document).on('ajax-upload-done', function(e) {
+            const detail = e.originalEvent ? e.originalEvent.detail : e.detail;
+            if (!detail || !detail.field || !detail.files || !detail.files[0]) return;
+
+            const container = document.getElementById('item-' + detail.field);
+            if (!container) return;
+
+            container.classList.remove('status-error', 'status-pending', 'border', 'border-danger');
+            container.classList.add('status-uploaded');
+            container.querySelectorAll('.doc-error-msg, .invalid-feedback.dynamic-error').forEach(el => el
+        .remove());
+
+            const file = detail.files[0];
+            const previewBtn = container.querySelector('.btn-preview-doc');
+            const fileNameDisplay = container.querySelector('.file-name-text');
+            const btnText = container.querySelector('.btn-upload span');
+
+            if (fileNameDisplay) {
+                fileNameDisplay.style.display = '';
+                fileNameDisplay.className = 'text-success font-weight-bold file-name-text';
+                fileNameDisplay.innerHTML = `<i class="ki ki-check-circle icon-nm"></i> ${file.original_name}`;
+            }
+            if (btnText) btnText.textContent = "{{ __('change') }}";
+
+            if (previewBtn) {
+                previewBtn.setAttribute('data-url', file.url);
+                const docLabel = container.querySelector('.doc-label')?.textContent?.trim() || '';
+                previewBtn.setAttribute('data-title', `{{ __('preview') }} ${docLabel}`);
+                previewBtn.removeAttribute('disabled');
+                previewBtn.classList.remove('d-none');
+            }
         });
     </script>
 @endpush

@@ -36,7 +36,8 @@ return [
     ],
 
     'syncmaster' => [
-        'api_url' => env('SYNCMASTER_API_URL', 'https://kacaerp.phapros.co.id/SyncMaster-api'),
+        'api_url' => env('SYNCMASTER_API_URL'),
         'key' => env('SYNCMASTER_API_KEY'),
+        'verify' => env('SYNCMASTER_SSL_VERIFY', true),
     ],
 ];

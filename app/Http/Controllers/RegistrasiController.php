@@ -129,7 +129,9 @@ class RegistrasiController extends Controller
             return response()->json([
                 'status'  => 'success',
                 'message' => $request->action === 'submit' ? 'Data berhasil divalidasi.' : 'Draft berhasil diperbarui.',
-                'application_id' => $result['application_id']
+                'application_id' => $result['application_id'],
+                'iso_files' => $result['iso_files'] ?? [],
+                'general_documents' => $result['general_documents'] ?? []
             ], 200);
         } catch (ValidationException $e) {
             throw $e;
@@ -228,7 +230,7 @@ class RegistrasiController extends Controller
 
         $this->validateFinalSubmission($application);
         $isRevisionSubmit = $application->status === VendorApplication::STATUS_NEED_REVISION;
-        $isRequalificationSubmit = $application->status === VendorApplication::STATUS_APPROVED;
+        $isRequalificationSubmit = $application->isRekualifikasi() || $application->status === VendorApplication::STATUS_APPROVED;
         $revisionNotesSnapshot = $application->revision_notes;
 
         DB::transaction(function () use (
@@ -257,7 +259,7 @@ class RegistrasiController extends Controller
                 $updatePayload['type'] = VendorApplication::TYPE_REKUALIFIKASI;
                 $updatePayload['requalification_reason'] = $application->requalification_reason ?: VendorApplication::REASON_VENDOR_INITIATIVE;
                 if ($application->qualification) {
-                    $application->qualification()->delete();
+                    // Retained for audit trail
                 }
             }
 
@@ -299,6 +301,14 @@ class RegistrasiController extends Controller
             'products',
         ]);
 
+        if (auth()->check()) {
+            $currentLocale = app()->getLocale();
+            if ($currentLocale && auth()->user()->locale !== $currentLocale) {
+                auth()->user()->update(['locale' => $currentLocale]);
+                $application->user->locale = $currentLocale;
+            }
+        }
+
         $notificationService->submitted($application, $isRevisionSubmit);
 
         return response()->json([
@@ -327,7 +337,7 @@ class RegistrasiController extends Controller
     public function tracking(?string $applicationNumber = null)
     {
         $user = Auth::user();
-        $isInternalStaff = $user && $user->hasAnyRole(['Super Admin', 'Admin IT', 'Procurement', 'Verifikator', 'Quality Assurance']);
+        $isInternalStaff = $user && ($user->can('verifikasi-list') || $user->can('verifikasi-detail') || $user->can('supplier-detail'));
 
         $query = VendorApplication::query()
             ->with(['user', 'general', 'categories', 'activityLogs.user', 'audits', 'parent.general']);
@@ -367,7 +377,7 @@ class RegistrasiController extends Controller
     ) {
         $user = Auth::user();
         $canAccess = $application->user_id === optional($user)->id
-            || ($user && $user->hasAnyRole(['Super Admin', 'Admin IT', 'Procurement', 'Verifikator', 'Quality Assurance']));
+            || ($user && ($user->can('verifikasi-detail') || $user->can('supplier-detail') || $user->can('verifikasi-list')));
 
         abort_unless($canAccess, 403);
 
@@ -408,11 +418,6 @@ class RegistrasiController extends Controller
                 'komitmen_kualitas' => 'Komitmen kualitas',
                 'lead_time' => 'Jangka waktu pengiriman',
                 'customer_list' => 'Daftar pelanggan',
-                'status_perusahaan' => 'Status perusahaan',
-                'status_pajak' => 'Status pajak',
-                'skala_perusahaan' => 'Skala perusahaan',
-                'jenis_modal' => 'Jenis modal',
-                'kbli' => 'KBLI',
             ]);
 
             if ($application->general->has_other_company === 'yes' && empty($application->general->other_companies)) {
@@ -443,6 +448,11 @@ class RegistrasiController extends Controller
                 'has_halal' => 'Status halal produk #' . ($index + 1),
                 'file_surat_path' => 'Dokumen surat produk #' . ($index + 1),
             ], 'products.' . $index . '.');
+
+            $isBahanKemas = strpos($product->erp_product_id, 'KEMAS-') === 0;
+            if (!$isBahanKemas && empty($product->gmp_file_path)) {
+                $errors['products.' . $index . '.gmp_file'] = 'Dokumen sertifikat GMP produk #' . ($index + 1) . ' wajib diunggah.';
+            }
 
             foreach (
                 [

@@ -1,20 +1,38 @@
 @extends('layouts.app', ['title' => 'Detail Verifikasi'])
 
+@php
+    $isManagerStage = in_array(
+        $application->status,
+        [\App\Models\VendorApplication::STATUS_VERIFIED_ADMIN, \App\Models\VendorApplication::STATUS_VERIFIED],
+        true,
+    );
+@endphp
+
 @section('breadcrumb', 'Pengadaan')
 @section('step', 'Verifikasi')
 @section('page_title', 'Verifikasi Data Calon Penyedia')
-@section('page_desc', 'Verifikasi setiap bagian data vendor melalui tab berikut sebelum permohonan diteruskan.')
+@section('page_desc', $isManagerStage ? 'Review resume data calon penyedia dan berikan persetujuan akhir sebelum
+    permohonan diteruskan ke QA Risk Assessment.' : 'Verifikasi setiap bagian data vendor melalui tab dan card berkas
+    berikut sebelum diteruskan ke Manager Pengadaan.')
 
-@push('style')
-    @include('admin.verifikasi.partials.show.styles')
-@endpush
+    @push('style')
+        @include('admin.verifikasi.partials.show.styles')
+    @endpush
 
 @section('content')
 
-
     @include('admin.verifikasi.partials.show.header')
 
-    @include('admin.verifikasi.partials.show.verification-card')
+    {{-- Pemisahan Tampilan: Verifikasi Per Card (Level 1) vs Verifikasi Manager (Level 2) --}}
+    <div id="verificationStageContent" class="mb-6">
+        @if ($isManagerStage)
+            {{-- Tampilan Verifikasi Manager: Aktif setelah verifikasi per card selesai --}}
+            @include('admin.verifikasi.partials.show.resume')
+        @else
+            {{-- Tampilan Verifikasi Per Card: Aktif saat masih proses verifikasi berkas per bagian --}}
+            @include('admin.verifikasi.partials.show.verification-card')
+        @endif
+    </div>
 
     @include('admin.verifikasi.partials.show.history')
 

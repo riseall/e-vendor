@@ -22,7 +22,8 @@
     <link href="{{ asset('css/aside/dark.css') }}" rel="stylesheet" type="text/css" />
     <!--end::Layout Themes-->
     <!--begin::Page Vendors Styles(used by this page)-->
-    <link href="{{ asset('css/admin/vms.css') }}?v={{ filemtime(public_path('css/admin/vms.css')) }}" rel="stylesheet" type="text/css" />
+    <link href="{{ asset('css/admin/vms.css') }}?v={{ filemtime(public_path('css/admin/vms.css')) }}" rel="stylesheet"
+        type="text/css" />
     <link href="{{ asset('plugins/datatables/datatables.bundle.css') }}" rel="stylesheet" type="text/css" />
     <!--end::Page Vendors Styles-->
     <!-- Favicon icon -->
@@ -37,6 +38,11 @@
 
 <body id="kt_body"
     class="header-fixed header-mobile-fixed subheader-enabled subheader-fixed aside-enabled aside-fixed aside-minimize-hoverable page-loading">
+    <script>
+        if (window.innerWidth <= 1600 || window.innerHeight <= 920) {
+            document.getElementById('kt_body').classList.add('aside-minimize');
+        }
+    </script>
 
     <div class="page-loader page-loader-logo">
         <h1 style="font-size:7rem">E-VENDOR</h1>
@@ -68,9 +74,9 @@
                     <div class="d-flex flex-column-fluid">
                         <!--begin::Container-->
                         {{-- Page Header (muncul otomatis jika @section('page_title') diisi) --}}
-                        <div class="container">
+                        <div class="container-fluid px-4 px-lg-7">
                             @hasSection('page_title')
-                                <div class="page-header-wrapper mb-8">
+                                <div class="page-header-wrapper mb-4 mb-lg-6">
 
                                     {{-- Breadcrumb --}}
                                     <div class="mb-3 text-primary"
@@ -180,12 +186,11 @@
     <!--end::Global Config-->
     <!--begin::Localization Config-->
     <script>
-        window.i18n = @json(
-            file_exists(resource_path('lang/' . app()->getLocale() . '.json'))
+        window.i18n = @json(file_exists(resource_path('lang/' . app()->getLocale() . '.json'))
                 ? json_decode(file_get_contents(resource_path('lang/' . app()->getLocale() . '.json')), true)
                 : []
         );
-        window.__ = function (key, replace = {}) {
+        window.__ = function(key, replace = {}) {
             let text = (window.i18n && window.i18n[key]) ? window.i18n[key] : key;
             for (const [k, v] of Object.entries(replace)) {
                 text = text.replace(':' + k, v);
@@ -198,7 +203,9 @@
     <!--begin::Global Theme Bundle(used by all pages)-->
     <script src="{{ asset('plugins/plugins.bundle.js') }}"></script>
     <script src="{{ asset('js/scripts.bundle.js') }}"></script>
-    <script src="{{ asset('plugins/datatables/datatables.bundle.js') }}?v={{ filemtime(public_path('plugins/datatables/datatables.bundle.js')) }}"></script>
+    <script
+        src="{{ asset('plugins/datatables/datatables.bundle.js') }}?v={{ filemtime(public_path('plugins/datatables/datatables.bundle.js')) }}">
+    </script>
     <script>
         // Global Bootstrap-Select configuration
         if (window.jQuery && $.fn.selectpicker) {
@@ -235,12 +242,20 @@
                     null;
             }
 
-            function setStatus(el, color, text) {
+            function setStatus(el, color, text, previewUrl, title) {
                 if (!el) return;
                 el.style.display = (el.tagName === 'DIV' || el.classList.contains('d-block')) ? 'block' : 'inline';
                 el.style.color = color;
                 el.style.fontSize = '0.78rem';
-                el.innerText = text;
+
+                if (color === 'green' && previewUrl) {
+                    el.innerHTML = `<span class="d-inline-flex align-items-center" style="max-width:100%;">` +
+                        `<span class="text-truncate mr-1">${text}</span>` +
+                        `<a href="${previewUrl}" target="_blank" class="btn btn-xs btn-light-success btn-icon btn-preview-doc ml-1" data-url="${previewUrl}" data-title="${title || 'Dokumen'}" title="Lihat" style="width:20px; height:20px; min-width:20px; line-height:20px; flex-shrink:0;"><i class="fas fa-eye" style="font-size:10px;"></i></a>` +
+                        `</span>`;
+                } else {
+                    el.innerText = text;
+                }
             }
 
             const STATUS_READY_TEXT = 'Siap submit';
@@ -291,6 +306,16 @@
                 const fieldName = e.target.getAttribute('data-field') || e.target.name || 'file';
                 const isMulti = e.target.hasAttribute('multiple') || files.length > 1;
 
+                // Bersihkan nama file di custom-file-label (cegah C:\fakepath\ dari scripts.bundle.js)
+                const customLabel = e.target.parentElement?.querySelector('.custom-file-label');
+                if (customLabel) {
+                    setTimeout(() => {
+                        customLabel.classList.add('selected');
+                        customLabel.textContent = isMulti ? `${files.length} file dipilih` :
+                            files[0].name;
+                    }, 0);
+                }
+
                 // Validasi client cepat
                 for (const f of files) {
                     if (f.size > MAX_BYTES) {
@@ -305,38 +330,73 @@
                     }
                 }
 
+                const existingIndicator = e.target.closest('.form-group')?.querySelector(
+                    '.existing-file-indicator');
+                if (existingIndicator) existingIndicator.style.display = 'none';
+
                 setStatus(status, 'blue', `Mengunggah ${files.length} file...`);
                 const hidden = ensureHidden(e.target);
 
                 try {
                     if (isMulti) {
-                        // Multi: append tiap path (hidden name sudah [] )
-                        hidden.value = '';
                         const paths = [];
+                        const uploadedItems = [];
                         for (let i = 0; i < files.length; i++) {
                             setStatus(status, 'blue',
                                 `Mengunggah ${i+1}/${files.length}...`);
                             const data = await uploadOne(files[i], fieldName);
                             paths.push(data.path);
+                            uploadedItems.push(data);
                         }
-                        hidden.value = paths.join(','); // server split saat simpan
 
-                        // AMBIL SEMUA NAMA FILE & GABUNGKAN DENGAN KOMA
-                        const fileNames = files.map(f => f.name).join(', ');
-                        setStatus(status, 'green', `✓ Terunggah: ${fileNames}`);
+                        // Append ke path yang sudah di-upload sebelumnya jika ada (misal upload bertahap)
+                        const existingPaths = hidden.value ? hidden.value.split(',').map(p => p.trim())
+                            .filter(Boolean) : [];
+                        const allPaths = existingPaths.concat(paths);
+                        hidden.value = allPaths.join(','); // server split saat simpan
 
+                        // Tampilkan status dengan total file terunggah
+                        setStatus(status, 'green', `✓ Terunggah (${allPaths.length} file)`);
+
+                        e.target.dispatchEvent(new CustomEvent('ajax-upload-done', {
+                            bubbles: true,
+                            detail: {
+                                field: fieldName,
+                                files: uploadedItems,
+                                isMulti: true
+                            }
+                        }));
                     } else {
                         const data = await uploadOne(files[0], fieldName);
                         hidden.value = data.path;
 
-                        // TAMPILKAN NAMA FILE TUNGGAL YANG DI-UPLOAD
-                        setStatus(status, 'green', `✓ Terunggah: ${files[0].name}`);
+                        // Tampilkan status bersih dengan tombol preview dokumen
+                        setStatus(status, 'green', '✓ Terunggah', data.url, files[0].name);
+
+                        e.target.dispatchEvent(new CustomEvent('ajax-upload-done', {
+                            bubbles: true,
+                            detail: {
+                                field: fieldName,
+                                files: [data],
+                                isMulti: false
+                            }
+                        }));
                     }
 
                     e.target.value = '';
                 } catch (err) {
                     setStatus(status, 'red', err.message || 'Gagal.');
                     e.target.value = '';
+                }
+            });
+
+            // Global auto-adjust DataTables column widths & scrollbars on Tab / Pill switch
+            $(document).on('shown.bs.tab', 'a[data-toggle="tab"], a[data-toggle="pill"]', function() {
+                if (window.jQuery && $.fn.DataTable) {
+                    $.fn.dataTable.tables({
+                        visible: true,
+                        api: true
+                    }).columns.adjust();
                 }
             });
         });

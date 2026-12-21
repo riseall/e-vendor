@@ -10,9 +10,12 @@
                 <h3 class="card-label">Master Role & Permission</h3>
             </div>
             <div class="card-toolbar">
-                <button type="button" class="btn btn-primary font-weight-bolder" data-toggle="modal" data-target="#modalTambahRole">
-                    <i class="fas fa-plus mr-1"></i> Role Baru
-                </button>
+                @can('role-create')
+                    <button type="button" class="btn btn-primary font-weight-bolder" data-toggle="modal"
+                        data-target="#modalTambahRole">
+                        <i class="fas fa-plus mr-1"></i> Role Baru
+                    </button>
+                @endcan
             </div>
         </div>
 
@@ -50,29 +53,46 @@
                                     {{ $role->name }}
                                 </h3>
                                 <div class="card-toolbar">
-                                    @if (!in_array($role->name, ['Super Admin', 'Admin IT']))
-                                        <button class="btn btn-sm btn-icon btn-light-danger btn-delete-role" data-id="{{ $role->id }}" data-name="{{ $role->name }}" title="Hapus Role">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
+                                    @if (!in_array($role->name, \App\Http\Controllers\RoleController::SYSTEM_ROLES, true))
+                                        @can('role-create')
+                                            <button class="btn btn-sm btn-icon btn-light-danger btn-delete-role"
+                                                data-id="{{ $role->id }}" data-name="{{ $role->name }}"
+                                                title="Hapus Role">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        @endcan
+                                    @else
+                                        <span class="label label-light-primary label-inline font-weight-bold"
+                                            title="Role utama sistem tidak dapat dihapus">
+                                            <i class="fas fa-lock font-size-xs mr-1 text-primary"></i>Sistem
+                                        </span>
                                     @endif
                                 </div>
                             </div>
                             <div class="card-body pt-2">
                                 <div class="d-flex align-items-center mb-3">
                                     <span class="text-dark-50 font-weight-bold mr-2">Jumlah User:</span>
-                                    <span class="label label-inline label-light-info font-weight-bold">{{ $role->users_count }} User</span>
+                                    <span
+                                        class="label label-inline label-light-info font-weight-bold">{{ $role->users_count }}
+                                        User</span>
                                 </div>
                                 <div class="d-flex align-items-center mb-4">
                                     <span class="text-dark-50 font-weight-bold mr-2">Akses Permission:</span>
-                                    <span class="label label-inline label-light-success font-weight-bold">{{ $role->permissions->count() }} Permission</span>
+                                    <span
+                                        class="label label-inline label-light-success font-weight-bold">{{ $role->permissions->count() }}
+                                        Permission</span>
                                 </div>
 
                                 <div class="separator separator-dashed mb-4"></div>
 
                                 <div class="d-flex justify-content-between align-items-center">
-                                    <button type="button" class="btn btn-sm btn-light-primary font-weight-bolder btn-manage-permissions" data-id="{{ $role->id }}" data-name="{{ $role->name }}">
-                                        <i class="fas fa-key mr-1"></i> Kelola Permission
-                                    </button>
+                                    @can('role-permission-assign')
+                                        <button type="button"
+                                            class="btn btn-sm btn-light-primary font-weight-bolder btn-manage-permissions"
+                                            data-id="{{ $role->id }}" data-name="{{ $role->name }}">
+                                            <i class="fas fa-key mr-1"></i> Kelola Permission
+                                        </button>
+                                    @endcan
                                 </div>
                             </div>
                         </div>
@@ -83,11 +103,13 @@
     </div>
 
     <!-- Modal Tambah Role -->
-    <div class="modal fade" id="modalTambahRole" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="modalTambahRoleLabel" aria-hidden="true">
+    <div class="modal fade" id="modalTambahRole" data-backdrop="static" tabindex="-1" role="dialog"
+        aria-labelledby="modalTambahRoleLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="modalTambahRoleLabel"><i class="fas fa-user-plus mr-2 text-primary"></i>Tambah Role Baru</h5>
+                    <h5 class="modal-title" id="modalTambahRoleLabel"><i
+                            class="fas fa-user-plus mr-2 text-primary"></i>Tambah Role Baru</h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <i aria-hidden="true" class="ki ki-close"></i>
                     </button>
@@ -97,11 +119,13 @@
                     <div class="modal-body">
                         <div class="form-group">
                             <label class="font-weight-bold">Nama Role <span class="text-danger">*</span></label>
-                            <input type="text" name="name" class="form-control" placeholder="Contoh: Manager QA" required />
+                            <input type="text" name="name" class="form-control" placeholder="Contoh: Manager QA"
+                                required />
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-light-primary font-weight-bold" data-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-light-primary font-weight-bold"
+                            data-dismiss="modal">Batal</button>
                         <button type="submit" class="btn btn-primary font-weight-bold">Simpan Role</button>
                     </div>
                 </form>
@@ -110,12 +134,14 @@
     </div>
 
     <!-- Modal Assign Permission -->
-    <div class="modal fade" id="modalAssignPermission" data-backdrop="static" tabindex="-1" role="dialog" aria-labelledby="modalAssignPermissionLabel" aria-hidden="true">
+    <div class="modal fade" id="modalAssignPermission" data-backdrop="static" tabindex="-1" role="dialog"
+        aria-labelledby="modalAssignPermissionLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-lg" role="document">
             <div class="modal-content">
                 <div class="modal-header">
                     <h5 class="modal-title" id="modalAssignPermissionLabel">
-                        <i class="fas fa-shield-alt mr-2 text-primary"></i>Kelola Permission: <span id="targetRoleName" class="text-primary font-weight-bolder"></span>
+                        <i class="fas fa-shield-alt mr-2 text-primary"></i>Kelola Permission: <span id="targetRoleName"
+                            class="text-primary font-weight-bolder"></span>
                     </h5>
                     <button type="button" class="close" data-dismiss="modal" aria-label="Close">
                         <i aria-hidden="true" class="ki ki-close"></i>
@@ -128,8 +154,10 @@
                         <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
                             <span class="text-muted font-size-sm">Aktifkan permission yang diizinkan untuk role ini.</span>
                             <div>
-                                <button type="button" class="btn btn-xs btn-outline-primary mr-1" id="btnSelectAllGlobal"><i class="fas fa-check-double mr-1"></i>Pilih Semua</button>
-                                <button type="button" class="btn btn-xs btn-outline-secondary" id="btnUnselectAllGlobal"><i class="fas fa-times mr-1"></i>Hapus Semua</button>
+                                <button type="button" class="btn btn-xs btn-outline-primary mr-1"
+                                    id="btnSelectAllGlobal"><i class="fas fa-check-double mr-1"></i>Pilih Semua</button>
+                                <button type="button" class="btn btn-xs btn-outline-secondary"
+                                    id="btnUnselectAllGlobal"><i class="fas fa-times mr-1"></i>Hapus Semua</button>
                             </div>
                         </div>
 
@@ -143,7 +171,9 @@
                                             </h6>
                                         </div>
                                         <div class="card-toolbar my-0">
-                                            <button type="button" class="btn btn-xs btn-link text-primary btn-select-module" data-module="{{ Str::slug($moduleName) }}">
+                                            <button type="button"
+                                                class="btn btn-xs btn-link text-primary btn-select-module"
+                                                data-module="{{ Str::slug($moduleName) }}">
                                                 Toggle Modul Ini
                                             </button>
                                         </div>
@@ -152,11 +182,16 @@
                                         <div class="row">
                                             @foreach ($permissions as $permission)
                                                 <div class="col-md-6 mb-3">
-                                                    <div class="d-flex align-items-center justify-content-between p-2 rounded bg-hover-light">
-                                                        <span class="font-weight-bold text-dark-75 font-size-sm">{{ $permission->name }}</span>
-                                                        <span class="switch switch-outline switch-icon switch-success switch-sm">
+                                                    <div
+                                                        class="d-flex align-items-center justify-content-between p-2 rounded bg-hover-light">
+                                                        <span
+                                                            class="font-weight-bold text-dark-75 font-size-sm">{{ $permission->name }}</span>
+                                                        <span
+                                                            class="switch switch-outline switch-icon switch-success switch-sm">
                                                             <label>
-                                                                <input type="checkbox" name="permissions[]" value="{{ $permission->name }}" class="perm-checkbox perm-module-{{ Str::slug($moduleName) }}" />
+                                                                <input type="checkbox" name="permissions[]"
+                                                                    value="{{ $permission->name }}"
+                                                                    class="perm-checkbox perm-module-{{ Str::slug($moduleName) }}" />
                                                                 <span></span>
                                                             </label>
                                                         </span>
@@ -170,7 +205,8 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        <button type="button" class="btn btn-light-primary font-weight-bold" data-dismiss="modal">Batal</button>
+                        <button type="button" class="btn btn-light-primary font-weight-bold"
+                            data-dismiss="modal">Batal</button>
                         <button type="submit" class="btn btn-primary font-weight-bold" id="btnSavePermissions">
                             <i class="fas fa-save mr-1"></i> Simpan Permission
                         </button>
@@ -197,13 +233,20 @@
 
                 // Fetch assigned permissions for this role
                 $.ajax({
-                    url: "{{ route('role.permissions.get', ':id') }}".replace(':id', roleId),
+                    url: "{{ route('role.permissions.get', ':id') }}".replace(':id', roleId)
+                        .replace('%3Aid', roleId),
                     type: 'GET',
+                    dataType: 'json',
+                    headers: {
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'Accept': 'application/json'
+                    },
                     success: function(response) {
                         if (response.success) {
                             let assigned = response.assigned || [];
                             $.each(assigned, function(index, permName) {
-                                $('.perm-checkbox[value="' + permName + '"]').prop('checked', true);
+                                $('.perm-checkbox[value="' + permName + '"]').prop(
+                                    'checked', true);
                             });
                             $('#modalAssignPermission').modal('show');
                         } else {
@@ -225,7 +268,8 @@
                 btn.addClass('spinner spinner-white spinner-right').attr('disabled', true);
 
                 $.ajax({
-                    url: "{{ route('role.permissions.update', ':id') }}".replace(':id', roleId),
+                    url: "{{ route('role.permissions.update', ':id') }}".replace(':id', roleId)
+                        .replace('%3Aid', roleId),
                     type: 'POST',
                     dataType: 'json',
                     headers: {
@@ -246,7 +290,8 @@
                                 location.reload();
                             });
                         } else {
-                            Swal.fire('Error', (response && response.message) ? response.message : 'Gagal menyimpan permission.', 'error');
+                            Swal.fire('Error', (response && response.message) ? response
+                                .message : 'Gagal menyimpan permission.', 'error');
                         }
                     },
                     error: function(err) {
@@ -257,7 +302,8 @@
                         Swal.fire('Error', msg, 'error');
                     },
                     complete: function() {
-                        btn.removeClass('spinner spinner-white spinner-right').removeAttr('disabled');
+                        btn.removeClass('spinner spinner-white spinner-right').removeAttr(
+                            'disabled');
                     }
                 });
             });
@@ -281,9 +327,10 @@
             });
 
             // Handle Delete Role
-            $('.btn-delete-role').on('click', function() {
-                let roleId = $(this).data('id');
-                let roleName = $(this).data('name');
+            $(document).on('click', '.btn-delete-role', function() {
+                let btn = $(this);
+                let roleId = btn.data('id') || btn.attr('data-id');
+                let roleName = btn.data('name') || btn.attr('data-name');
 
                 Swal.fire({
                     title: 'Hapus Role?',
@@ -295,24 +342,46 @@
                     confirmButtonText: 'Ya, Hapus!',
                     cancelButtonText: 'Batal'
                 }).then((result) => {
-                    if (result.isConfirmed) {
+                    if (result.value || result.isConfirmed) {
+                        let deleteUrl = "{{ route('role.destroy', ':id') }}".replace(':id', roleId)
+                            .replace('%3Aid', roleId);
                         $.ajax({
-                            url: "{{ route('role.destroy', ':id') }}".replace(':id', roleId),
-                            type: 'DELETE',
+                            url: deleteUrl,
+                            type: 'POST',
+                            dataType: 'json',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                                'X-HTTP-Method-Override': 'DELETE'
+                            },
                             data: {
-                                _token: "{{ csrf_token() }}"
+                                _token: "{{ csrf_token() }}",
+                                _method: 'DELETE'
                             },
                             success: function(res) {
-                                if (res.success) {
-                                    Swal.fire('Terhapus!', res.message, 'success').then(function() {
+                                if (res && res.success) {
+                                    Swal.fire({
+                                        icon: 'success',
+                                        title: 'Terhapus!',
+                                        text: res.message ||
+                                            'Role berhasil dihapus.',
+                                        timer: 1500,
+                                        showConfirmButton: false
+                                    }).then(function() {
                                         location.reload();
                                     });
                                 } else {
-                                    Swal.fire('Gagal!', res.message, 'error');
+                                    Swal.fire('Gagal!', (res && res.message) ? res
+                                        .message : 'Gagal menghapus role.', 'error');
                                 }
                             },
-                            error: function() {
-                                Swal.fire('Error!', 'Gagal menghapus role.', 'error');
+                            error: function(err) {
+                                let msg = 'Gagal menghapus role.';
+                                if (err.responseJSON && err.responseJSON.message) {
+                                    msg = err.responseJSON.message;
+                                }
+                                Swal.fire('Error!', msg, 'error');
                             }
                         });
                     }

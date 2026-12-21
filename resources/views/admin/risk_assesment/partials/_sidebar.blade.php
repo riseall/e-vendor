@@ -75,13 +75,29 @@
 
             {{-- Submit button --}}
             <div class="ra-sidebar-actions">
-                <button type="submit" class="ra-btn-submit" id="btn-submit" disabled>
-                    <i class="flaticon2-check-mark" style="font-size:.75rem;"></i>
-                    Simpan Penilaian
-                </button>
+                @can('qa-risk-store')
+                    <button type="submit" class="ra-btn-submit" id="btn-submit" disabled>
+                        <i class="flaticon2-check-mark" style="font-size:.75rem;"></i>
+                        Simpan Penilaian
+                    </button>
+                @endcan
                 <a href="{{ route('qa.risk-assessment.index') }}" class="ra-btn-cancel">Batal</a>
             </div>
 
         </div>
     </div>
+
+    @if (isset($application))
+        @can('verifikasi-detail')
+            <div class="ra-score-card mt-3">
+                <div class="ra-score-body">
+                    <a href="{{ route('verifikasi.show', $application->id) }}" target="_blank" rel="noopener noreferrer"
+                        class="vnd-btn-detail vnd-btn-detail--warning w-100 justify-content-center" style="height: 36px;">
+                        <i class="fas fa-external-link-alt"></i>
+                        Detail Supplier
+                    </a>
+                </div>
+            </div>
+        @endcan
+    @endif
 </div>

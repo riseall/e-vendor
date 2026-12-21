@@ -23,6 +23,28 @@
     <div id="vnd-flash" data-success="{{ session('success') }}" data-error="{{ session('error') }}"
         data-warning="{{ session('warning') }}" data-info="{{ session('info') }}" hidden></div>
 
+    @if (isset($pendingApplications) && $pendingApplications->isNotEmpty())
+        <div class="alert alert-custom alert-light-primary fade show mb-6 p-4 d-flex align-items-center justify-content-between flex-wrap"
+            role="alert" style="border-radius: 10px; border: 1px solid rgba(0, 93, 182, 0.2);">
+            <div class="d-flex align-items-center">
+                <div class="alert-icon mr-3"><i class="flaticon2-hourglass text-primary" style="font-size: 1.5rem;"></i>
+                </div>
+                <div class="alert-text">
+                    <span class="font-weight-bolder text-dark" style="font-size: 1rem;">Antrean Penjadwalan Audit
+                        ({{ $pendingApplications->count() }})</span>
+                    <div class="text-muted font-size-sm">Terdapat vendor yang telah selesai penilaian risiko dan siap
+                        dibuatkan jadwal audit.</div>
+                </div>
+            </div>
+            <div class="mt-2 mt-md-0">
+                <a href="{{ route('qa.risk-assessment.index', ['status' => 'audit_required']) }}"
+                    class="btn btn-primary btn-sm font-weight-bolder px-4">
+                    <i class="flaticon2-add-1 mr-1" style="font-size: 0.75rem;"></i> Lihat Antrean &amp; Buat Audit
+                </a>
+            </div>
+        </div>
+    @endif
+
     {{-- Stat Cards --}}
     <div class="row mb-6">
         <x-dash-card :value="$countByStatus['scheduled'] ?? 0" label="Baru Terjadwal" icon="flaticon2-hourglass" type="primary" />
@@ -56,7 +78,7 @@
                         </option>
                     @endforeach
                 </select>
-                <select name="status" class="selectpicker" data-width="160px">
+                <select name="status" class="selectpicker" data-width="240px">
                     @foreach ($statusOptions as $value => $label)
                         <option value="{{ $value }}" {{ $status === $value ? 'selected' : '' }}>
                             {{ $label }}</option>
@@ -78,6 +100,7 @@
                         <th>Vendor</th>
                         <th>Tipe Audit</th>
                         <th>Status</th>
+                        <th>Hasil Audit</th>
                         <th>Progress</th>
                         <th>Update</th>
                         <th class="text-right no-sort">Aksi</th>
@@ -112,6 +135,38 @@
                                 </span>
                             </td>
                             <td>
+                                @php
+                                    $cat = $audit->audit_result_category;
+                                    $catBadgeMap = [
+                                        'terekomendasi' => [
+                                            'class' => 'badge-light-success text-success',
+                                            'label' => 'TEREKOMENDASI',
+                                        ],
+                                        'tdk_rekomendasi' => [
+                                            'class' => 'badge-light-danger text-danger',
+                                            'label' => 'TIDAK REKOMENDASI',
+                                        ],
+                                        'on_hold' => [
+                                            'class' => 'badge-light-warning text-warning',
+                                            'label' => 'ON HOLD',
+                                        ],
+                                    ];
+                                    $catBadge = $catBadgeMap[$cat] ?? null;
+                                @endphp
+                                @if ($catBadge)
+                                    <span
+                                        class="badge {{ $catBadge['class'] }} font-weight-bolder">{{ $catBadge['label'] }}</span>
+                                    @if ($audit->managerApprover)
+                                        <div class="font-size-xs text-muted mt-1">
+                                            <i
+                                                class="fas fa-check-double text-success icon-sm mr-1"></i>{{ $audit->managerApprover->name }}
+                                        </div>
+                                    @endif
+                                @else
+                                    <span class="text-muted font-size-xs">—</span>
+                                @endif
+                            </td>
+                            <td>
                                 <div class="vnd-progress">
                                     <div class="vnd-progress-bar" style="width: {{ $progress }}%"></div>
                                     <span class="vnd-progress-text">{{ $progress }}%</span>
@@ -120,18 +175,22 @@
                             <td class="vnd-cell-muted">{{ optional($audit->updated_at)->diffForHumans() ?? '—' }}</td>
                             <td class="text-right">
                                 <a href="{{ route('qa.audit.show', $audit->id) }}" class="vnd-btn-detail">
-                                    <i class="flaticon-eye icon-sm text-primary"></i> Detail
+                                    <i class="fas fa-eye text-primary icon-sm"></i> Detail
                                 </a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8">
+                            <td colspan="9">
                                 <div class="vnd-empty">
-                                    <i class="flaticon2-search-1"></i>
-                                    <div class="vnd-empty-title">Tidak ada audit</div>
-                                    <div class="vnd-empty-sub">Audit akan muncul setelah risk assessment menghasilkan
-                                        Medium/High.</div>
+                                    <i class="fas fa-search"
+                                        style="font-size: 2.2rem; color: #b5b5c3; margin-bottom: 12px; display: inline-block;"></i>
+                                    <div class="vnd-empty-title">
+                                        {{ $status === 'active' ? 'Tidak ada antrean audit aktif' : 'Tidak ada data audit' }}
+                                    </div>
+                                    <div class="vnd-empty-sub">
+                                        {{ $status === 'active' ? 'Semua audit telah selesai diproses atau coba ubah filter status.' : 'Data audit akan muncul setelah penilaian risiko menghasilkan Medium atau High.' }}
+                                    </div>
                                 </div>
                             </td>
                         </tr>

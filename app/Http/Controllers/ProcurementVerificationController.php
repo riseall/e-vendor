@@ -14,8 +14,10 @@ use Illuminate\View\View;
 class ProcurementVerificationController extends Controller
 {
     private const STATUS_OPTIONS = [
-        'all' => 'Semua Status',
-        VendorApplication::STATUS_SUBMITTED => 'Submitted',
+        'all' => 'Semua Riwayat',
+        'active' => 'Perlu Tindakan (Antrean Aktif)',
+        VendorApplication::STATUS_SUBMITTED => 'Menunggu Verifikasi Admin',
+        VendorApplication::STATUS_VERIFIED_ADMIN => 'Menunggu Verifikasi Manager',
         VendorApplication::STATUS_NEED_REVISION => 'Need Revision',
         VendorApplication::STATUS_VERIFIED => 'Verified',
     ];
@@ -27,6 +29,7 @@ class ProcurementVerificationController extends Controller
         'documents',
         'categories',
         'verifier',
+        'managerVerifier',
         'specBaku',
         'specVaria',
         'specTrans',
@@ -37,8 +40,6 @@ class ProcurementVerificationController extends Controller
         'specAgency',
         'verificationItems.verifier',
     ];
-
-    private const VERIFICATION_ROLES = ['Super Admin', 'Admin IT', 'Procurement', 'Verifikator'];
 
     private ProcurementVerificationService $verificationService;
     private VendorApplicationNotificationService $notificationService;
@@ -56,10 +57,20 @@ class ProcurementVerificationController extends Controller
         $this->authorizeProcurementAccess();
 
         $status = $request->input('status', 'all');
+        if (!array_key_exists($status, self::STATUS_OPTIONS)) {
+            $status = 'all';
+        }
+
         $search = $request->input('q');
         $query = $this->verificationService->indexQuery();
 
-        if ($status !== 'all') {
+        if ($status === 'active') {
+            $query->whereIn('status', [
+                VendorApplication::STATUS_SUBMITTED,
+                VendorApplication::STATUS_VERIFIED_ADMIN,
+                VendorApplication::STATUS_NEED_REVISION,
+            ]);
+        } elseif ($status !== 'all') {
             $query->where('status', $status);
         }
 
@@ -78,6 +89,7 @@ class ProcurementVerificationController extends Controller
             'statusOptions' => self::STATUS_OPTIONS,
             'totalApplicationsAll' => (int) $summaryCounts->sum(),
             'totalSubmittedAll' => (int) ($summaryCounts[VendorApplication::STATUS_SUBMITTED] ?? 0),
+            'totalVerifiedAdminAll' => (int) ($summaryCounts[VendorApplication::STATUS_VERIFIED_ADMIN] ?? 0),
             'totalNeedRevisionAll' => (int) ($summaryCounts[VendorApplication::STATUS_NEED_REVISION] ?? 0),
             'totalVerifiedAll' => (int) ($summaryCounts[VendorApplication::STATUS_VERIFIED] ?? 0),
         ]);
@@ -86,8 +98,7 @@ class ProcurementVerificationController extends Controller
     public function show(
         VendorApplication $application,
         VendorFileService $fileService
-    ): View
-    {
+    ): View {
         $this->authorizeViewAccess();
 
         $application->load(self::SHOW_RELATIONS);
@@ -124,7 +135,7 @@ class ProcurementVerificationController extends Controller
 
     public function verify(Request $request, VendorApplication $application)
     {
-        $this->authorizeProcurementAccess();
+        abort_unless(Auth::user() && Auth::user()->can('verifikasi-approve'), 403);
         $previousStatus = $application->status;
 
         $this->verificationService->verifyApplication(
@@ -140,7 +151,7 @@ class ProcurementVerificationController extends Controller
 
     public function requestRevision(Request $request, VendorApplication $application)
     {
-        $this->authorizeProcurementAccess();
+        abort_unless(Auth::user() && Auth::user()->can('verifikasi-reject'), 403);
         $previousStatus = $application->status;
 
         $data = $request->validate([
@@ -168,12 +179,69 @@ class ProcurementVerificationController extends Controller
             ->with('success', 'Permohonan dikembalikan ke vendor untuk revisi.');
     }
 
+    public function managerApprove(Request $request, VendorApplication $application)
+    {
+        abort_unless(Auth::user() && Auth::user()->can('verifikasi-verify-manager'), 403);
+        $previousStatus = $application->status;
+
+        $this->verificationService->managerVerifyApplication(
+            $application,
+            $request->input('manager_note')
+        );
+        $this->notificationService->statusChanged($application, $previousStatus);
+
+        $message = 'Permohonan berhasil disetujui oleh Manager Pengadaan dan diteruskan ke QA Risk Assessment.';
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => $message,
+            ]);
+        }
+
+        return redirect()
+            ->route('verifikasi.show', $application)
+            ->with('success', $message);
+    }
+
+    public function managerRequestRevision(Request $request, VendorApplication $application)
+    {
+        abort_unless(Auth::user() && Auth::user()->can('verifikasi-verify-manager'), 403);
+        $previousStatus = $application->status;
+
+        $data = $request->validate([
+            'manager_note' => 'required|string|max:2000',
+            'revision_fields' => 'nullable|array',
+            'revision_fields.*' => 'nullable|string|max:255',
+        ]);
+
+        $this->verificationService->managerRequestRevision(
+            $application,
+            $data['manager_note'],
+            $request->input('revision_fields', [])
+        );
+        $this->notificationService->statusChanged($application, $previousStatus);
+
+        $message = 'Permohonan dikembalikan ke vendor untuk revisi sesuai catatan Manager Pengadaan.';
+
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => $message,
+            ]);
+        }
+
+        return redirect()
+            ->route('verifikasi.show', $application)
+            ->with('success', $message);
+    }
+
     public function approveItem(
         Request $request,
         VendorApplication $application,
         VendorApplicationVerificationItem $item
     ) {
-        $this->authorizeProcurementAccess();
+        abort_unless(Auth::user() && Auth::user()->can('verifikasi-approve'), 403);
         $previousStatus = $application->status;
 
         $this->verificationService->approveVerificationItem($application, $item);
@@ -191,7 +259,7 @@ class ProcurementVerificationController extends Controller
         VendorApplication $application,
         VendorApplicationVerificationItem $item
     ) {
-        $this->authorizeProcurementAccess();
+        abort_unless(Auth::user() && Auth::user()->can('verifikasi-reject'), 403);
         $previousStatus = $application->status;
 
         $data = $request->validate([
@@ -217,7 +285,7 @@ class ProcurementVerificationController extends Controller
         $user = Auth::user();
 
         abort_unless(
-            $user && $user->hasAnyRole(self::VERIFICATION_ROLES),
+            $user && $user->can('verifikasi-list'),
             403
         );
     }
@@ -228,7 +296,6 @@ class ProcurementVerificationController extends Controller
 
         abort_unless(
             $user && (
-                $user->hasAnyRole(self::VERIFICATION_ROLES) ||
                 $user->can('supplier-detail') ||
                 $user->can('supplier-list') ||
                 $user->can('verifikasi-detail') ||

@@ -12,6 +12,13 @@
             <td align="center" style="padding:38px 16px;">
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;">
                     <tr>
+                        <td align="center" style="padding-bottom:22px;">
+                            <img src="https://affpublik.phapros.co.id/e-vendor/images/logo1.png" alt="Phapros"
+                                width="190"
+                                style="display:block; border:0; outline:none; text-decoration:none; max-width:190px;">
+                        </td>
+                    </tr>
+                    <tr>
                         <td align="center" style="font-size:24px;font-weight:700;padding-bottom:22px;">E-VENDOR</td>
                     </tr>
                     <tr>

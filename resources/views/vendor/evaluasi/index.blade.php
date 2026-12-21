@@ -135,46 +135,36 @@
                                 <i class="fas fa-chart-bar text-primary mr-1"></i>{{ __('score_breakdown_by_aspect') }}
                             </h6>
 
+                            @php
+                                $evalCfg = $settings ?? \App\Models\EvaluationSetting::getSettings();
+                                $aspectRows = [
+                                    ['label' => __('aspect_delivery'), 'score' => $selectedEvaluation->delivery_score_avg, 'max' => $evalCfg->weight_delivery],
+                                    ['label' => __('aspect_quality'), 'score' => $selectedEvaluation->quality_score_avg, 'max' => $evalCfg->weight_quality],
+                                    ['label' => __('aspect_quantity'), 'score' => $selectedEvaluation->quantity_score_avg, 'max' => $evalCfg->weight_quantity],
+                                    ['label' => __('aspect_complain'), 'score' => $selectedEvaluation->complain_score_avg, 'max' => $evalCfg->weight_complain],
+                                    ['label' => __('aspect_incoming_material'), 'score' => $selectedEvaluation->incoming_material_score_avg, 'max' => $evalCfg->weight_incoming_material],
+                                    ['label' => __('aspect_safety_environment'), 'score' => $selectedEvaluation->safety_environment_score_avg, 'max' => $evalCfg->weight_safety_environment],
+                                ];
+                            @endphp
                             <div class="table-responsive">
                                 <table class="table table-bordered table-striped">
                                     <thead class="bg-light">
                                         <tr class="small text-uppercase font-weight-bold">
-                                            <th>{{ __('no_num') }}</th>
+                                            <th width="50">{{ __('no_num') }}</th>
                                             <th>{{ __('assessment_aspect') }}</th>
+                                            <th class="text-center" width="130">{{ __('max_score') }}</th>
                                             <th class="text-center" width="140">{{ __('average_score') }}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <tr>
-                                            <td>1</td>
-                                            <td>{{ __('aspect_delivery') }}</td>
-                                            <td class="text-center font-weight-bold text-dark">{{ number_format($selectedEvaluation->delivery_score_avg, 2) }}</td>
-                                        </tr>
-                                        <tr>
-                                            <td>2</td>
-                                            <td>{{ __('aspect_quality') }}</td>
-                                            <td class="text-center font-weight-bold text-dark">{{ number_format($selectedEvaluation->quality_score_avg, 2) }}</td>
-                                        </tr>
-                                        <tr>
-                                            <td>3</td>
-                                            <td>{{ __('aspect_quantity') }}</td>
-                                            <td class="text-center font-weight-bold text-dark">{{ number_format($selectedEvaluation->quantity_score_avg, 2) }}</td>
-                                        </tr>
-                                        <tr>
-                                            <td>4</td>
-                                            <td>{{ __('aspect_complain') }}</td>
-                                            <td class="text-center font-weight-bold text-dark">{{ number_format($selectedEvaluation->complain_score_avg, 2) }}</td>
-                                        </tr>
-                                        <tr>
-                                            <td>5</td>
-                                            <td>{{ __('aspect_incoming_material') }}</td>
-                                            <td class="text-center font-weight-bold text-dark">{{ number_format($selectedEvaluation->incoming_material_score_avg, 2) }}</td>
-                                        </tr>
-                                        <tr>
-                                            <td>6</td>
-                                            <td>{{ __('aspect_safety_environment') }}</td>
-                                            <td class="text-center font-weight-bold text-dark">{{ number_format($selectedEvaluation->safety_environment_score_avg, 2) }}</td>
-                                        </tr>
+                                        @foreach($aspectRows as $row)
+                                            <tr>
+                                                <td>{{ $loop->iteration }}</td>
+                                                <td>{{ $row['label'] }}</td>
+                                                <td class="text-center text-muted">{{ number_format($row['max'], 2) }}</td>
+                                                <td class="text-center font-weight-bold text-dark">{{ number_format($row['score'], 2) }}</td>
+                                            </tr>
+                                        @endforeach
                                     </tbody>
                                 </table>
                             </div>

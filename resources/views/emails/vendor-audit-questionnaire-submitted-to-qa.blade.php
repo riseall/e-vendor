@@ -1,9 +1,11 @@
 <!DOCTYPE html>
 <html>
+
 <head>
     <meta charset="utf-8">
     <title>Notifikasi Pengiriman Kuesioner Vendor</title>
 </head>
+
 <body style="margin:0; padding:0; background:#ffffff; font-family:Arial, Helvetica, sans-serif; color:#1f2933;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
         <tr>
@@ -11,7 +13,8 @@
                 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;">
                     <tr>
                         <td align="center" style="padding-bottom:22px;">
-                            <img src="https://app.phapros.co.id/peha_id/gbricon/logo1.png" alt="Phapros" width="190"
+                            <img src="https://affpublik.phapros.co.id/e-vendor/images/logo1.png" alt="Phapros"
+                                width="190"
                                 style="display:block; border:0; outline:none; text-decoration:none; max-width:190px;">
                         </td>
                     </tr>
@@ -26,13 +29,13 @@
                     <tr>
                         <td align="center"
                             style="font-size:15px; line-height:22px; color:#4b5563; padding-bottom:20px;">
-                            Halo Tim QA & Super Admin,<br><br>
-                            Vendor <strong>{{ $application->general->nama_perusahaan ?? '-' }}</strong> 
-                            telah mengirimkan {{ $isRevision ? 'revisi kuesioner' : 'jawaban kuesioner' }} 
+                            Halo Tim QA,<br><br>
+                            Vendor <strong>{{ $application->general->nama_perusahaan ?? '-' }}</strong>
+                            telah mengirimkan {{ $isRevision ? 'revisi kuesioner' : 'jawaban kuesioner' }}
                             untuk nomor permohonan <strong>{{ $applicationNumber }}</strong>.
                         </td>
                     </tr>
-                    
+
                     <tr>
                         <td align="center" style="padding:4px 0 34px;">
                             <a href="{{ url('/qa/audit/' . $audit->id) }}"
@@ -51,4 +54,5 @@
         </tr>
     </table>
 </body>
+
 </html>

@@ -35,17 +35,30 @@
                     var parser = new DOMParser();
                     var doc = parser.parseFromString(html, 'text/html');
                     var newHeaderEl = doc.querySelector('#verificationHeader');
-                    var newMainCardEl = doc.querySelector('#verificationMainCard');
+                    var newStageEl = doc.querySelector('#verificationStageContent');
+                    var newHistoryEl = doc.querySelector('#verificationHistory');
+
+                    if (!newHeaderEl && !newStageEl) {
+                        window.location.reload();
+                        return;
+                    }
 
                     if (newHeaderEl) {
                         $('#verificationHeader').replaceWith(newHeaderEl);
                     }
 
-                    if (newMainCardEl) {
-                        $('#verificationMainCard').replaceWith(newMainCardEl);
+                    if (newStageEl) {
+                        $('#verificationStageContent').replaceWith(newStageEl);
+                    }
 
+                    if (newHistoryEl) {
+                        $('#verificationHistory').replaceWith(newHistoryEl);
+                    }
+
+                    if (document.querySelector('#verificationMainCard')) {
                         if (activeTabId) {
-                            var tabBtn = document.querySelector('#verificationMainCard .nav-link[href="' + activeTabId + '"]');
+                            var tabBtn = document.querySelector('#verificationMainCard .nav-link[href="' +
+                                activeTabId + '"]');
                             if (tabBtn) {
                                 $(tabBtn).tab('show');
                                 var navWrap = document.querySelector('.tab-nav-wrap .nav');
@@ -53,6 +66,25 @@
                                     navWrap.scrollLeft = tabBtn.offsetLeft - 20;
                                 }
                             }
+                        }
+                    } else {
+                        if (window.location.hash && window.location.hash.indexOf('#tab-') === 0 && history
+                            .replaceState) {
+                            history.replaceState(null, null, window.location.pathname + window.location.search);
+                        }
+                        if ($('#selectedProductsTable').length && $.fn.DataTable && !$.fn.DataTable.isDataTable(
+                                '#selectedProductsTable')) {
+                            $('#selectedProductsTable').DataTable({
+                                responsive: false,
+                                scrollX: false,
+                                autoWidth: false,
+                                pageLength: 10,
+                                lengthMenu: [
+                                    [10, 25, 50, 100, -1],
+                                    [10, 25, 50, 100, "{{ __('all') }}"]
+                                ],
+                                order: []
+                            });
                         }
                     }
                 } catch (err) {
@@ -154,9 +186,6 @@
             $('#formRejectItem textarea[name="note"]').val('');
 
             var $sourcePanel = btn.closest('.verification-panel');
-            if (!$sourcePanel.length) {
-                $sourcePanel = btn.closest('.specific-category-header').nextAll('.verification-panel').first();
-            }
 
             var fields = [];
             $sourcePanel.find('.js-revision-field').each(function() {
@@ -214,11 +243,87 @@
             });
         });
 
+        // Tab Nav: Sinkronisasi tab aktif dengan URL hash
+        if (window.location.hash) {
+            var $hashTab = $('.verif-tabs a[href="' + window.location.hash + '"]');
+            if ($hashTab.length) {
+                $hashTab.tab('show');
+            }
+        }
+
+        $(document).on('shown.bs.tab', '.verif-tabs a[data-toggle="tab"]', function(e) {
+            if (history.replaceState) {
+                history.replaceState(null, null, e.target.hash);
+            }
+        });
+
         // Hide scrollbar tapi masih bisa scroll (tab nav)
-        document.querySelector('.nav-tabs')?.addEventListener('wheel', function(e) {
+        var navTabsEl = document.querySelector('.verif-tabs');
+        if (navTabsEl) {
+            navTabsEl.addEventListener('wheel', function(e) {
+                e.preventDefault();
+                this.scrollLeft += e.deltaY;
+            }, {
+                passive: false
+            });
+        }
+
+        // ── Handler Aksi Manager Pengadaan (Level 2 Approval) ──
+        $(document).on('click', '#btnManagerApprove', function(e) {
             e.preventDefault();
-            this.scrollLeft += e.deltaY;
-        }, {
-            passive: false
+
+            Swal.fire({
+                title: 'Setujui Verifikasi Vendor?',
+                text: 'Permohonan akan berstatus Terverifikasi (Verified) dan otomatis diteruskan ke antrean QA Risk Assessment.',
+                icon: 'question',
+                input: 'textarea',
+                inputPlaceholder: 'Tuliskan catatan persetujuan Manager (opsional)...',
+                showCancelButton: true,
+                confirmButtonColor: '#10b981',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: 'Ya, Setujui Permohonan',
+                cancelButtonText: 'Batal'
+            }).then(function(result) {
+                var isConfirmed = Boolean(result.isConfirmed) || (typeof result.value !== 'undefined' &&
+                    result.value !== false && !result.dismiss);
+
+                if (isConfirmed) {
+                    var note = (typeof result.value === 'string') ? result.value : '';
+                    $('#inputManagerApproveNote').val(note);
+
+                    Swal.fire({
+                        title: '',
+                        html: '<div class="swal-verif-loading">' +
+                            '<div class="swal-verif-loader" aria-hidden="true"></div>' +
+                            '<div class="swal-verif-loading-text">Memproses Persetujuan Manager' +
+                            '<span class="swal-verif-loading-dots"><span></span><span></span><span></span></span>' +
+                            '</div>' +
+                            '</div>',
+                        allowOutsideClick: false,
+                        allowEscapeKey: false,
+                        showConfirmButton: false
+                    });
+
+                    var form = document.getElementById('formManagerApprove');
+                    if (form) {
+                        form.submit();
+                    }
+                }
+            });
+        });
+
+        $(document).on('submit', '#formManagerRevision', function() {
+            Swal.fire({
+                title: '',
+                html: '<div class="swal-verif-loading">' +
+                    '<div class="swal-verif-loader" aria-hidden="true"></div>' +
+                    '<div class="swal-verif-loading-text">Mengirim Revisi ke Vendor' +
+                    '<span class="swal-verif-loading-dots"><span></span><span></span><span></span></span>' +
+                    '</div>' +
+                    '</div>',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false
+            });
         });
     </script>
