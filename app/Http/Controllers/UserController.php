@@ -269,6 +269,7 @@ class UserController extends Controller
         $apiBase = rtrim((string) config('services.syncmaster.api_url'), '/');
         $apiKey = config('services.syncmaster.key');
         if ($apiBase === '' || empty($apiKey) || empty($user->username)) {
+            $service->syncForUser($user, null, null);
             return;
         }
 
@@ -281,16 +282,19 @@ class UserController extends Controller
             ])->get($apiBase . '/api/mst-anggota/' . urlencode($user->username));
 
             if (!$res->successful()) {
+                $service->syncForUser($user, null, null);
                 return;
             }
 
             $raw = $res->json('data') ?? $res->json();
             if (empty($raw) || !is_array($raw)) {
+                $service->syncForUser($user, null, null);
                 return;
             }
 
             $member = isset($raw['nik']) ? $raw : collect($raw)->firstWhere('nik', $user->username);
             if (!is_array($member)) {
+                $service->syncForUser($user, null, null);
                 return;
             }
 
@@ -301,6 +305,7 @@ class UserController extends Controller
             );
         } catch (\Throwable $e) {
             Log::warning('SyncMaster division lookup failed for user permission sync: ' . $e->getMessage());
+            $service->syncForUser($user, null, null);
         }
     }
 }

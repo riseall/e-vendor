@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ManagerDivisionPermissionService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -51,15 +52,18 @@ class User extends Authenticatable
 
     /**
      * Get simulated role from session if available.
+     * // shortcut: dukungan simulated_role session khusus branch simulasi
+     *
+     * @return string|null
      */
-    public function getSimulatedRole(): ?string
+    public function getSimulatedRole()
     {
         try {
             if (function_exists('session') && session()->has('simulated_role')) {
                 $simulated = session('simulated_role');
                 return !empty($simulated) ? (string) $simulated : null;
             }
-        } catch (\Throwable) {
+        } catch (\Throwable $e) {
             // Abaikan jika session tidak tersedia
         }
 
@@ -77,7 +81,7 @@ class User extends Authenticatable
             return collect($role ? [$role] : []);
         }
 
-        if (! $this->relationLoaded('roles')) {
+        if (!$this->relationLoaded('roles')) {
             $this->load('roles');
         }
 
@@ -116,12 +120,17 @@ class User extends Authenticatable
     }
 
     /**
-     * Check permission taking simulated role into account.
+     * Check permission taking simulated role (including Manager/GM approval permissions) into account.
      */
     public function hasPermissionTo($permission, $guard = null): bool
     {
         $simulated = $this->getSimulatedRole();
         if ($simulated) {
+            $permName = is_string($permission) ? $permission : ($permission->name ?? '');
+            if ($permName !== '' && in_array($permName, app(ManagerDivisionPermissionService::class)->allPermissionsForRole($simulated), true)) {
+                return true;
+            }
+
             $role = \Spatie\Permission\Models\Role::with('permissions')->where('name', $simulated)->first();
             if ($role) {
                 if (is_string($permission)) {
@@ -135,4 +144,3 @@ class User extends Authenticatable
         return $this->traitHasPermissionTo($permission, $guard);
     }
 }
-

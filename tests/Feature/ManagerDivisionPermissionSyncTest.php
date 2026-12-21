@@ -217,4 +217,33 @@ class ManagerDivisionPermissionSyncTest extends TestCase
         $this->assertFalse($service->resolveSpkActiveStatus(false));
         $this->assertTrue($service->resolveSpkActiveStatus(null));
     }
+
+    public function test_simulation_account_gets_approval_permissions_for_manager_and_gm(): void
+    {
+        $service = app(ManagerDivisionPermissionService::class);
+
+        $simUser = User::create([
+            'name'      => 'Akun Simulasi',
+            'username'  => 'SIM001',
+            'email'     => 'sim@example.com',
+            'password'  => bcrypt('secret123'),
+            'is_active' => true,
+        ]);
+
+        // 1. Ganti role di Manajemen User (tanpa divisi Procurement/QA)
+        $simUser->syncRoles(['Manager']);
+        $service->syncForUser($simUser, null, 'DP00009');
+        $simUser->refresh();
+        $this->assertTrue($simUser->hasPermissionTo('verifikasi-verify-manager'));
+        $this->assertTrue($simUser->hasPermissionTo('evaluasi-verify-manager'));
+        $this->assertTrue($simUser->hasPermissionTo('audit-verify-manager'));
+
+        // 2. Ganti via session simulated_role ke General Manager
+        $simUser->syncRoles(['Procurement']);
+        $service->syncForUser($simUser, null, null);
+        session(['simulated_role' => 'General Manager']);
+        $this->assertTrue($simUser->hasPermissionTo('evaluasi-approve-gm'));
+        $this->assertFalse($simUser->hasPermissionTo('audit-verify-manager'));
+        session()->forget('simulated_role');
+    }
 }
