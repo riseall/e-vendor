@@ -192,35 +192,35 @@
                         <div class="d-flex align-items-center justify-content-center flex-wrap mb-1" style="gap: 4px;">
                             <span class="vnd-chip-score" title="Ketepatan Pengiriman (Delivery)">
                                 <span class="vnd-chip-lbl">Del</span><span
-                                    class="chip-del-val">{{ number_format($ann ? $ann->delivery_score_avg : 0, 2) }}</span>
+                                    class="chip-del-val">{{ number_format((float) ($ann ? $ann->delivery_score_avg : 0), 2) }}</span>
                             </span>
                             <span class="vnd-chip-score" title="Kualitas Mutu (Quality)">
                                 <span class="vnd-chip-lbl">Qual</span><span
-                                    class="chip-qual-val">{{ number_format($ann ? $ann->quality_score_avg : 0, 2) }}</span>
+                                    class="chip-qual-val">{{ number_format((float) ($ann ? $ann->quality_score_avg : 0), 2) }}</span>
                             </span>
                             <span class="vnd-chip-score" title="Kesesuaian Jumlah (Quantity)">
                                 <span class="vnd-chip-lbl">Qty</span><span
-                                    class="chip-qty-val">{{ number_format($ann ? $ann->quantity_score_avg : 0, 2) }}</span>
+                                    class="chip-qty-val">{{ number_format((float) ($ann ? $ann->quantity_score_avg : 0), 2) }}</span>
                             </span>
                         </div>
                         <div class="d-flex align-items-center justify-content-center flex-wrap" style="gap: 4px;">
                             <span class="vnd-chip-score vnd-chip-score--qa" title="Komplain Mutu (Complain)">
                                 <span
-                                    class="vnd-chip-lbl">Comp</span>{{ number_format($ann ? $ann->complain_score_avg : 0, 2) }}
+                                    class="vnd-chip-lbl">Comp</span>{{ number_format((float) ($ann ? $ann->complain_score_avg : 0), 2) }}
                             </span>
                             <span class="vnd-chip-score vnd-chip-score--qa" title="Material Masuk (Incoming)">
                                 <span
-                                    class="vnd-chip-lbl">Inc</span>{{ number_format($ann ? $ann->incoming_material_score_avg : 0, 2) }}
+                                    class="vnd-chip-lbl">Inc</span>{{ number_format((float) ($ann ? $ann->incoming_material_score_avg : 0), 2) }}
                             </span>
                             <span class="vnd-chip-score vnd-chip-score--qa" title="K3 & Lingkungan (Safety/Env)">
                                 <span
-                                    class="vnd-chip-lbl">Safe</span>{{ number_format($ann ? $ann->safety_environment_score_avg : 0, 2) }}
+                                    class="vnd-chip-lbl">Safe</span>{{ number_format((float) ($ann ? $ann->safety_environment_score_avg : 0), 2) }}
                             </span>
                         </div>
                     </td>
                     <td
                         class="text-center align-middle font-weight-bolder text-primary vnd-score font-size-h6 final-score-cell">
-                        {{ number_format($ann ? $ann->final_score : 0, 2) }}
+                        {{ number_format((float) ($ann ? $ann->final_score : 0), 2) }}
                     </td>
                     <td class="text-center align-middle category-cell">
                         @if (!$ann)

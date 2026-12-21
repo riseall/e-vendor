@@ -40,4 +40,8 @@ return [
         'key' => env('SYNCMASTER_API_KEY'),
         'verify' => env('SYNCMASTER_SSL_VERIFY', true),
     ],
+
+    'cron' => [
+        'key' => env('CRON_SECRET_KEY'),
+    ],
 ];

@@ -24,26 +24,21 @@ class QadEvaluationService
             return null;
         }
 
-        $code = trim((string) ($vendorApp->qad_supplier_code ?: optional($vendorApp->general)->qad_supplier_code));
+        $code = trim((string) ($vendorApp->qad_supplier_code ?: $vendorApp->general?->qad_supplier_code));
 
         return $code !== '' ? $code : null;
     }
 
     /**
      * Menarik & mengkalkulasi skor QAD tahunan (Delivery, Quality, Quantity) dari SyncMaster API.
-     *
-     * @param int $vendorId
-     * @param int $year
-     * @param EvaluationSetting|null $settings
-     * @return array
      */
-    public function fetchQadScores($vendorId, int $year, ?EvaluationSetting $settings = null): array
+    public function fetchQadScores(int|string $vendorId, int $year, ?EvaluationSetting $settings = null, ?string $resolvedQadCode = null): array
     {
         if (!$settings) {
             $settings = EvaluationSetting::getSettings();
         }
 
-        $qadCode = $this->resolveQadSupplierCode((int) $vendorId);
+        $qadCode = $resolvedQadCode ?? $this->resolveQadSupplierCode((int) $vendorId);
         if (!$qadCode) {
             throw new \RuntimeException("Vendor ID {$vendorId} belum memiliki QAD Supplier Code.");
         }

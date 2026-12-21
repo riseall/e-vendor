@@ -29,7 +29,7 @@ class VendorAuditAwaitingManagerApprovalMail extends Mailable implements ShouldQ
 
     public function build()
     {
-        $vendorName = optional($this->application->general)->nama_perusahaan ?? '-';
+        $vendorName = $this->application->general?->nama_perusahaan ?? '-';
         $typeLabel = $this->audit->isOnDesk() ? 'On-Desk' : 'On-Site';
 
         return $this->subject("[E-VENDOR] Permohonan Persetujuan Manager QA - Audit {$typeLabel} ({$vendorName})")

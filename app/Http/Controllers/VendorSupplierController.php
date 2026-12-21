@@ -54,9 +54,9 @@ class VendorSupplierController extends Controller
         ]);
 
         $app = VendorApplication::findOrFail($id);
-        $qadCode = trim($request->input('qad_supplier_code'));
-        $supplierType = $request->input('supplier_type') ? trim($request->input('supplier_type')) : null;
-        $currency = $request->input('currency') ? trim($request->input('currency')) : 'IDR';
+        $qadCode = trim((string) $request->input('qad_supplier_code', ''));
+        $supplierType = $request->input('supplier_type') ? trim((string) $request->input('supplier_type')) : null;
+        $currency = $request->input('currency') ? trim((string) $request->input('currency')) : 'IDR';
 
         $dataToUpdate = [
             'qad_supplier_code' => $qadCode,

@@ -22,7 +22,7 @@ class VendorAnnualEvaluationAwaitingGmApprovalMail extends Mailable implements S
     public function build()
     {
         $year = $this->annual->year;
-        $vendorName = optional($this->annual->vendor)->name ?: 'Vendor';
+        $vendorName = $this->annual->vendor?->name ?: 'Vendor';
 
         return $this->subject("[E-VENDOR] Permohonan Pengesahan Evaluasi Tahunan Vendor: {$vendorName} ({$year})")
             ->view('emails.vendor-annual-evaluation-awaiting-gm-approval');

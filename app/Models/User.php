@@ -47,6 +47,52 @@ class User extends Authenticatable
     ];
 
     /**
+<<<<<<< HEAD
+=======
+     * Get simulated role from session if available.
+     */
+    public function getSimulatedRole(): ?string
+    {
+        try {
+            if (function_exists('session') && session()->has('simulated_role')) {
+                $simulated = session('simulated_role');
+                return !empty($simulated) ? (string) $simulated : null;
+            }
+        } catch (\Throwable) {
+            // Abaikan jika session tidak tersedia
+        }
+
+        return null;
+    }
+
+    /**
+     * Override roles collection accessor to return simulated role when active.
+     */
+    public function getRolesAttribute()
+    {
+        $simulated = $this->getSimulatedRole();
+        if ($simulated) {
+            $role = \Spatie\Permission\Models\Role::with('permissions')->where('name', $simulated)->first();
+            return collect($role ? [$role] : []);
+        }
+
+        if (! $this->relationLoaded('roles')) {
+            $this->load('roles');
+        }
+
+        return $this->getRelationValue('roles');
+    }
+
+    /**
+     * Pluck role names taking simulated role into account.
+     */
+    public function getRoleNames(): \Illuminate\Support\Collection
+    {
+        return $this->roles->pluck('name');
+    }
+
+    /**
+>>>>>>> 19dfac01b63cee16bfeb00c1b63de7c2fd067a0f
      * Accessor for single role string (lowercase), compatible with auth()->user()->role checks.
      */
     public function getRoleAttribute()

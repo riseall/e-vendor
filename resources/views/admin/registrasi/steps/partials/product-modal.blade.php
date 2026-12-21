@@ -1,6 +1,6 @@
 {{-- ponytail: Product detail modal for Step 7. Replaces oversized 10-column horizontal scrolling with clean popup form. Ceiling: single product per modal. Upgrade path: add batch-fill if vendor supplies >50 items --}}
 @php
-    $isBahanKemas = strpos($id, 'KEMAS-') === 0;
+    $isBahanKemas = str_starts_with((string) $id, 'KEMAS-');
     $initialType = old(
         'products.' . $id . '.product_type',
         $data['product_type'] ?? ($isBahanKemas ? 'kemas' : 'baku'),

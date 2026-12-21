@@ -101,7 +101,7 @@ class VendorAudit extends Model
 
     public function getQaLeadNameAttribute($value)
     {
-        return $value ?: optional($this->qaLead)->name;
+        return $value ?: $this->qaLead?->name;
     }
 
     public function creator(): BelongsTo

@@ -243,8 +243,8 @@
                         } elseif ($audit->status === \App\Models\VendorAudit::STATUS_REJECTED) {
                             $statusClass = 'badge-danger';
                         } elseif (
-                            strpos($audit->status, 'progress') !== false ||
-                            strpos($audit->status, 'submitted') !== false
+                            str_contains((string) $audit->status, 'progress') ||
+                            str_contains((string) $audit->status, 'submitted')
                         ) {
                             $statusClass = 'badge-warning';
                         }

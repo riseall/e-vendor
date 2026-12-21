@@ -531,17 +531,17 @@ class VendorQualificationController extends Controller
         $specBaku = $application->specBaku;
         $general = $application->general;
         $documents = $application->documents;
-        $halalNotRequired = optional($general)->sertifikat_halal === 'no';
-        $hasIsoData = !empty(optional($general)->iso_certificates) || !empty(optional($general)->iso_other);
+        $halalNotRequired = $general?->sertifikat_halal === 'no';
+        $hasIsoData = !empty($general?->iso_certificates) || !empty($general?->iso_other);
 
         return [
             [
                 'label' => 'Sertifikat CDOB/GDP',
-                'fulfilled' => !empty(optional($specBaku)->q5_document),
+                'fulfilled' => !empty($specBaku?->q5_document),
             ],
             [
                 'label' => 'Surat Izin PBF',
-                'fulfilled' => !empty(optional($specBaku)->pbf_document),
+                'fulfilled' => !empty($specBaku?->pbf_document),
             ],
             [
                 'label' => 'Sertifikat Halal PBF',
@@ -596,15 +596,15 @@ class VendorQualificationController extends Controller
     {
         $label = strtolower($this->supplierTypeLabel($application));
 
-        if (strpos($label, 'manufaktur') !== false) {
+        if (str_contains($label, 'manufaktur')) {
             return 1;
         }
 
-        if (strpos($label, 'distributor') !== false) {
+        if (str_contains($label, 'distributor')) {
             return 2;
         }
 
-        if (strpos($label, 'repacker') !== false) {
+        if (str_contains($label, 'repacker')) {
             return 3;
         }
 
@@ -619,11 +619,11 @@ class VendorQualificationController extends Controller
             return $product->rantai_pasok;
         }
 
-        if (optional($application->specBaku)->q1_is_manufacturer === 'yes') {
+        if ($application->specBaku?->q1_is_manufacturer === 'yes') {
             return 'Manufaktur';
         }
 
-        $status = optional($application->general)->status_perusahaan;
+        $status = $application->general?->status_perusahaan;
 
         if ($status) {
             return ucwords(str_replace(['_', '-'], ' ', $status));
@@ -656,15 +656,15 @@ class VendorQualificationController extends Controller
     {
         $label = strtolower(trim((string) $label));
 
-        if (strpos($label, 'manufaktur') !== false) {
+        if (str_contains($label, 'manufaktur')) {
             return 1;
         }
 
-        if (strpos($label, 'distributor') !== false) {
+        if (str_contains($label, 'distributor')) {
             return 2;
         }
 
-        if (strpos($label, 'repacker') !== false) {
+        if (str_contains($label, 'repacker')) {
             return 3;
         }
 

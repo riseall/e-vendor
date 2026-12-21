@@ -289,7 +289,7 @@ class StoreFormUmumRequest extends FormRequest
                 }
 
                 // Check GMP certificate: Wajib untuk Raw Material (baku), Opsional untuk Packaging (kemas)
-                $productType = $product['product_type'] ?? (strpos((string) $index, 'KEMAS-') === 0 ? 'kemas' : 'baku');
+                $productType = $product['product_type'] ?? (str_starts_with((string) $index, 'KEMAS-') ? 'kemas' : 'baku');
                 if ($productType === 'baku') {
                     $hasGmpUpload = $this->hasFile("products.{$index}.gmp_file") || !empty($product['gmp_file']);
                     $hasGmpExisting = !empty($product['existing_gmp_file']);

@@ -40,7 +40,7 @@ class FortifyServiceProvider extends ServiceProvider
                     }
 
                     $intended = redirect()->intended(Fortify::redirects('login'))->getTargetUrl();
-                    $locale = optional($request->user())->locale;
+                    $locale = $request->user()?->locale;
                     $supported = config('laravellocalization.supportedLocales', []);
 
                     if ($locale && array_key_exists($locale, $supported)) {
@@ -230,5 +230,18 @@ class FortifyServiceProvider extends ServiceProvider
 
             return false;
         });
+    }
+
+    /**
+     * Store simulated_role in session when selected during login.
+     */
+    private function applySimulatedRole(Request $request): void
+    {
+        $simulatedRole = $request->input('level');
+        if ($simulatedRole) {
+            session(['simulated_role' => $simulatedRole]);
+        } else {
+            session()->forget('simulated_role');
+        }
     }
 }

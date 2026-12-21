@@ -10,12 +10,7 @@ use Illuminate\Validation\ValidationException;
 
 class VendorRegistrationService
 {
-    private VendorFileService $fileService;
-
-    public function __construct(VendorFileService $fileService)
-    {
-        $this->fileService = $fileService;
-    }
+    public function __construct(private readonly VendorFileService $fileService) {}
 
     /**
      * Helper untuk membersihkan prefix /storage/ atau URL dari string path temp

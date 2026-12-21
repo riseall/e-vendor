@@ -6,7 +6,6 @@ use App\Http\Controllers\RegistrasiController;
 use App\Http\Controllers\RoleController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\VendorAuditController;
-use App\Http\Controllers\VendorCapaController;
 use App\Http\Controllers\VendorQualificationController;
 use App\Http\Controllers\VendorQuestionnaireController;
 use App\Http\Controllers\VendorRekualifikasiController;

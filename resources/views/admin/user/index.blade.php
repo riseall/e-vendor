@@ -243,19 +243,24 @@
                         className: 'text-right text-nowrap',
                         orderable: false,
                         render: function(data, type, full) {
+                            var escAttr = function(val) {
+                                return String(val ?? '').replace(/[&"'<>]/g, function(ch) {
+                                    return {'&':'&amp;','"':'&quot;',"'":'&#39;','<':'&lt;','>':'&gt;'}[ch];
+                                });
+                            };
                             var roleName = (full.roles && full.roles.length) ? full.roles[0].name :
                                 '';
                             var buttons = [];
                             if (canEditUser) {
                                 buttons.push(`
-                                    <button type="button" class="vnd-btn-detail vnd-btn-detail--warning btn-edit-user" 
-                                        data-id="${data}" 
-                                        data-name="${full.name || ''}" 
-                                        data-username="${full.username || ''}" 
-                                        data-email="${full.email || ''}" 
-                                        data-role="${roleName}" 
-                                        data-locale="${full.locale || 'id'}" 
-                                        data-is-active="${full.is_active ? 1 : 0}" 
+                                    <button type="button" class="vnd-btn-detail vnd-btn-detail--warning btn-edit-user"
+                                        data-id="${escAttr(data)}"
+                                        data-name="${escAttr(full.name)}"
+                                        data-username="${escAttr(full.username)}"
+                                        data-email="${escAttr(full.email)}"
+                                        data-role="${escAttr(roleName)}"
+                                        data-locale="${escAttr(full.locale || 'id')}"
+                                        data-is-active="${full.is_active ? 1 : 0}"
                                         title="Edit">
                                         <i class="fas fa-edit text-warning" style="font-size:.9rem;"></i>
                                     </button>
@@ -263,9 +268,9 @@
                             }
                             if (canDeleteUser) {
                                 buttons.push(`
-                                    <button type="button" class="vnd-btn-detail vnd-btn-detail--danger btn-delete-user" 
-                                        data-id="${data}" 
-                                        data-name="${full.name || ''}" 
+                                    <button type="button" class="vnd-btn-detail vnd-btn-detail--danger btn-delete-user"
+                                        data-id="${escAttr(data)}"
+                                        data-name="${escAttr(full.name)}"
                                         title="Delete">
                                         <i class="fas fa-trash-alt text-danger" style="font-size:.9rem;"></i>
                                     </button>

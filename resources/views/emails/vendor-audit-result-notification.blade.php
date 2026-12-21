@@ -54,7 +54,7 @@
                                             @elseif($audit->audit_result_category === 'on_hold')
                                                 {{ strtoupper(__('on_hold')) }}
                                             @else
-                                                {{ strtoupper($audit->audit_result_category) }}
+                                                {{ strtoupper((string) ($audit->audit_result_category ?? '-')) }}
                                             @endif
                                         </strong><br />
                                         {{ __('email_evaluation_date') }}:
@@ -62,7 +62,7 @@
                                         {{ __('email_notes_remarks') }}:<br />
                                         <div
                                             style="margin-top:6px; padding:8px; background:#ffffff; border-radius:4px; color:#374151; font-weight:bold;">
-                                            {!! nl2br(e($audit->summary)) !!}
+                                            {!! nl2br(e((string) ($audit->summary ?? '-'))) !!}
                                         </div>
                                     </td>
                                 </tr>

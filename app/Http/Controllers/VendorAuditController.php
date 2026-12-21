@@ -241,7 +241,7 @@ class VendorAuditController extends Controller
             $qaLeadUser = User::where('name', $qaLeadText)->first();
         } elseif (!empty($data['qa_lead_id'])) {
             $qaLeadUser = User::find($data['qa_lead_id']);
-            $qaLeadText = optional($qaLeadUser)->name;
+            $qaLeadText = $qaLeadUser?->name;
         }
 
         $audit = DB::transaction(function () use ($application, $qualification, $auditType, $data, $qaLeadText, $qaLeadUser, $workflow) {
@@ -252,7 +252,7 @@ class VendorAuditController extends Controller
                 'status'                  => $auditType === VendorAudit::TYPE_ON_DESK
                     ? VendorAudit::STATUS_QUESTIONNAIRE_PROGRESS
                     : VendorAudit::STATUS_IN_PROGRESS,
-                'qa_lead_id'              => optional($qaLeadUser)->id ?? Auth::id(),
+                'qa_lead_id'              => $qaLeadUser?->id ?? Auth::id(),
                 'created_by'              => Auth::id(),
             ];
 

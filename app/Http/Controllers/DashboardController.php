@@ -115,7 +115,7 @@ class DashboardController extends Controller
                     'vnd-status--muted'
                 );
 
-                $auditorName = $a->qa_lead_name ?: optional($a->qaLead)->name;
+                $auditorName = $a->qa_lead_name ?: $a->qaLead?->name;
                 if (!$auditorName && !empty($a->auditor_team) && is_array($a->auditor_team)) {
                     $auditorName = collect($a->auditor_team)->pluck('name')->filter()->implode(', ');
                 }
@@ -128,7 +128,7 @@ class DashboardController extends Controller
                     'next_audit_date'   => $a->confirmed_schedule_at ? $a->confirmed_schedule_at->format('d M Y') : '',
                     'status_label'      => $statusLabel,
                     'status_cls'        => $statusCls,
-                    'auditor_display'   => $auditorName ?: (optional($a->creator)->name ?: '-'),
+                    'auditor_display'   => $auditorName ?: ($a->creator?->name ?: '-'),
                 ];
             });
 
@@ -555,7 +555,7 @@ class DashboardController extends Controller
             // 1. Sertifikat CDOB
             $q5Path = ($baku && !empty($baku->q5_document))
                 ? $baku->q5_document
-                : ($application && $application->documents ? optional($application->documents->firstWhere('field_name', 'q5_document'))->file_path : null);
+                : ($application && $application->documents ? $application->documents->firstWhere('field_name', 'q5_document')?->file_path : null);
             $expiryQ5 = ($baku && !empty($baku->q5_valid_until)) ? Carbon::parse($baku->q5_valid_until) : null;
             $daysQ5 = $expiryQ5 ? (int) $today->diffInDays($expiryQ5, false) : null;
             $statusQ5 = 'unuploaded';
@@ -578,7 +578,7 @@ class DashboardController extends Controller
             // 2. SIPA APJ
             $q6Path = ($baku && !empty($baku->q6_document))
                 ? $baku->q6_document
-                : ($application && $application->documents ? optional($application->documents->firstWhere('field_name', 'q6_document'))->file_path : null);
+                : ($application && $application->documents ? $application->documents->firstWhere('field_name', 'q6_document')?->file_path : null);
             $expiryQ6 = ($baku && !empty($baku->q6_valid_until)) ? Carbon::parse($baku->q6_valid_until) : null;
             $daysQ6 = $expiryQ6 ? (int) $today->diffInDays($expiryQ6, false) : null;
             $statusQ6 = 'unuploaded';

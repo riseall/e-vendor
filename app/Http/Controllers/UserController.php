@@ -37,7 +37,7 @@ class UserController extends Controller
 
     public function searchInternalUser(Request $request)
     {
-        $q = trim($request->input('q', ''));
+        $q = trim((string) $request->input('q', ''));
         if (strlen($q) < 2) {
             return response()->json([
                 'results' => []
@@ -63,14 +63,16 @@ class UserController extends Controller
             }
 
             $raw = $res->json('data') ?? $res->json();
-            if (empty($raw) || !is_array($raw) || empty($raw['nik'])) {
+            if (empty($raw) || !is_array($raw)) {
                 return response()->json(['results' => []]);
             }
 
-            // ponytail: handle both single object (GET /api/mst-anggota/{nik}) and list
-            $items = isset($raw['nik']) ? [(object) $raw] : collect($raw)->map(function ($row) {
-                return (object) $row;
-            });
+            // Handle both single object (GET /api/mst-anggota/{nik}) and list
+            $items = isset($raw['nik'])
+                ? [(object) $raw]
+                : collect($raw)
+                    ->filter(fn($row) => is_array($row) && !empty($row['nik']))
+                    ->map(fn($row) => (object) $row);
 
             // ponytail: auto-map role matching FortifyServiceProvider
             $divisionService = app(ManagerDivisionPermissionService::class);

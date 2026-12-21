@@ -17,12 +17,7 @@ use Illuminate\Validation\ValidationException;
 
 class VendorSpecificService
 {
-    private VendorFileService $fileService;
-
-    public function __construct(VendorFileService $fileService)
-    {
-        $this->fileService = $fileService;
-    }
+    public function __construct(private readonly VendorFileService $fileService) {}
 
     public function saveSpecificData(array $data, int $applicationId, string $action): array
     {
@@ -175,7 +170,7 @@ class VendorSpecificService
             $filePath = trim($data[$field]);
 
             // Jika masih di folder temp, pindahkan ke storage privat
-            if (strpos($filePath, 'temp_vendor/') === 0) {
+            if (str_starts_with($filePath, 'temp_vendor/')) {
                 $storedPath = $this->fileService->storeFromTempPath(
                     $application,
                     $filePath,

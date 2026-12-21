@@ -14,7 +14,7 @@
             <div class="symbol symbol-100 mr-5">
                 <span class="symbol symbol-75 symbol-success">
                     <span
-                        class="symbol-label font-size-h1 font-weight-bold">{{ collect(explode(' ', Auth::user()->name))->take(2)->map(fn($word) => strtoupper($word[0]))->implode('') }}</span>
+                        class="symbol-label font-size-h1 font-weight-bold">{{ collect(preg_split('/\s+/', trim((string) Auth::user()->name)))->filter()->take(2)->map(fn($word) => strtoupper(mb_substr($word, 0, 1)))->implode('') }}</span>
                 </span>
                 <i class="symbol-badge bg-success"></i>
             </div>

@@ -26,7 +26,7 @@
                         class="text-dark-75 font-weight-bolder font-size-base d-none d-md-inline mr-3">{{ Auth::user()->name }}</span>
                     <span class="symbol symbol-35 symbol-success">
                         <span
-                            class="symbol-label font-size-h5 font-weight-bold">{{ collect(explode(' ', Auth::user()->name))->take(2)->map(fn($word) => strtoupper($word[0]))->implode('') }}</span>
+                            class="symbol-label font-size-h5 font-weight-bold">{{ collect(preg_split('/\s+/', trim((string) Auth::user()->name)))->filter()->take(2)->map(fn($word) => strtoupper(mb_substr($word, 0, 1)))->implode('') }}</span>
                     </span>
                 </div>
             </div>

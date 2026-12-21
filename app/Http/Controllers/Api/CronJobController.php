@@ -31,23 +31,18 @@ class CronJobController extends Controller
      */
     private function validateSecret(Request $request): bool
     {
-        $expectedKey = env('CRON_SECRET_KEY', config('services.cron.key'));
+        $expectedKey = config('services.cron.key');
 
-        // Jika belum diset di .env, gunakan fallback hash aplikasi yang stabil namun aman
         if (empty($expectedKey)) {
-            $expectedKey = hash('sha256', config('app.key', 'phapros-e-vendor-cron-secret'));
+            Log::error('CRON_SECRET_KEY is not configured; rejecting remote cron request.');
+            return false;
         }
 
-        $providedKey = $request->bearerToken();
-        if (empty($providedKey)) {
-            $providedKey = $request->header('X-Cron-Key');
-        }
+        $providedKey = $request->bearerToken()
+            ?: $request->header('X-Cron-Key')
+            ?: ($request->has('cron_key') ? $request->query('cron_key') : null);
 
-        if (empty($providedKey) && $request->has('cron_key')) {
-            $providedKey = $request->query('cron_key');
-        }
-
-        return !empty($providedKey) && hash_equals($expectedKey, (string) $providedKey);
+        return !empty($providedKey) && hash_equals((string) $expectedKey, (string) $providedKey);
     }
 
     /**

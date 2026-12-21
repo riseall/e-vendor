@@ -136,10 +136,10 @@ class RegistrasiController extends Controller
         } catch (ValidationException $e) {
             throw $e;
         } catch (\Exception $e) {
+            \Illuminate\Support\Facades\Log::error('saveUmum failed: ' . $e->getMessage(), ['exception' => $e]);
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Gagal memproses data.',
-                'debug'   => $e->getMessage() // Hapus 'debug' saat production
             ], 500);
         }
     }
@@ -376,7 +376,7 @@ class RegistrasiController extends Controller
         VendorFileService $fileService
     ) {
         $user = Auth::user();
-        $canAccess = $application->user_id === optional($user)->id
+        $canAccess = $application->user_id === $user?->id
             || ($user && ($user->can('verifikasi-detail') || $user->can('supplier-detail') || $user->can('verifikasi-list')));
 
         abort_unless($canAccess, 403);
@@ -449,7 +449,7 @@ class RegistrasiController extends Controller
                 'file_surat_path' => 'Dokumen surat produk #' . ($index + 1),
             ], 'products.' . $index . '.');
 
-            $isBahanKemas = strpos($product->erp_product_id, 'KEMAS-') === 0;
+            $isBahanKemas = str_starts_with((string) $product->erp_product_id, 'KEMAS-');
             if (!$isBahanKemas && empty($product->gmp_file_path)) {
                 $errors['products.' . $index . '.gmp_file'] = 'Dokumen sertifikat GMP produk #' . ($index + 1) . ' wajib diunggah.';
             }
@@ -579,7 +579,7 @@ class RegistrasiController extends Controller
             return $application->application_number;
         }
 
-        $date = optional($application->submitted_at ?: $application->created_at)->format('Ymd') ?: now()->format('Ymd');
+        $date = ($application->submitted_at ?: $application->created_at)?->format('Ymd') ?: now()->format('Ymd');
 
         return 'EV-' . $date . '-' . str_pad((string) $application->id, 5, '0', STR_PAD_LEFT);
     }
