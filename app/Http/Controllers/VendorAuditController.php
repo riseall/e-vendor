@@ -589,7 +589,7 @@ class VendorAuditController extends Controller
                 $answerText = $val
                     ? collect((array) $val)->map(function ($p) use ($audit) {
                         return route('registrasi.files.show', [
-                            'application' => $audit->application_id,
+                            'application' => $audit->vendor_application_id,
                             'file' => \Illuminate\Support\Facades\Crypt::encryptString($p),
                         ]);
                     })->implode(', ')
