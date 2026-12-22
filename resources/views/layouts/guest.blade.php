@@ -4,21 +4,25 @@
 
 <head>
     <meta charset="utf-8" />
-    <title>E-Vendor | Login</title>
+    <title>E-Vendor - Login</title>
     <meta name="description" content="Login" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <!--begin::Fonts-->
     <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Poppins:300,400,500,600,700" />
     <!--end::Fonts-->
     <!--begin::Page Custom Styles(used by this page)-->
-    <link href="{{ asset('css/login/plugins.bundle.css') }}" rel="stylesheet" type="text/css" />
-    <link href="{{ asset('css/login/login-2.css') }}" rel="stylesheet" type="text/css" />
+    <link href="{{ asset('plugins/plugins.bundle.css') }}" rel="stylesheet" type="text/css" />
+    <link href="{{ asset('css/login-2.css') }}" rel="stylesheet" type="text/css" />
     <!--end::Page Custom Styles-->
     <!--begin::Global Theme Styles(used by all pages)-->
-    <link href="{{ asset('css/login/style.bundle.css') }}" rel="stylesheet" type="text/css" />
+    <link href="{{ asset('css/style.bundle.css') }}" rel="stylesheet" type="text/css" />
     <!--end::Global Theme Styles-->
     <!--end::Layout Themes-->
-    <link rel="shortcut icon" href="{{ asset('images/evendor-logo.png') }}" />
+    <!-- Favicon icon -->
+    <link rel="icon" type="image/png" href="{{ asset('images/evendor-logo.png') }}" sizes="32x32">
+    <link rel="icon" type="image/png" href="{{ asset('images/evendor-logo.png') }}" sizes="192x192">
+    <link rel="apple-touch-icon" href="{{ asset('images/evendor-logo.png') }}">
+    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
 </head>
 <!--end::Head-->
 <!--begin::Body-->
@@ -27,6 +31,11 @@
     class="header-fixed header-mobile-fixed subheader-enabled subheader-fixed aside-enabled aside-fixed aside-minimize-hoverable page-loading">
     <!--begin::Main-->
     <div class="d-flex flex-column flex-root">
+        <a href="{{ route('welcome') }}">
+            <div class="custom-corner-logo">
+                <img src="{{ asset('images/logoPH.png') }}" alt="Logo" style="height: 50px;">
+            </div>
+        </a>
         <!--begin::Login-->
         @yield('content')
         <!--end::Login-->
@@ -47,7 +56,7 @@
                     "base": {
                         "white": "#ffffff",
                         "primary": "#3699FF",
-                        "secondary": "#E5EAEE",
+                        "secondary": "#0097a7",
                         "success": "#1BC5BD",
                         "info": "#8950FC",
                         "warning": "#FFA800",
@@ -81,7 +90,7 @@
                 "gray": {
                     "gray-100": "#F3F6F9",
                     "gray-200": "#ECF0F3",
-                    "gray-300": "#E5EAEE",
+                    "gray-300": "#0097a7",
                     "gray-400": "#D6D6E0",
                     "gray-500": "#B5B5C3",
                     "gray-600": "#80808F",
@@ -94,11 +103,12 @@
         };
     </script>
     <!--begin::Global Theme Bundle(used by all pages)-->
-    <script src="{{ asset('js/login/plugins.bundle.js') }}"></script>
-    <script src="{{ asset('js/login/scripts.bundle.js') }}"></script>
+    <script src="{{ asset('plugins/plugins.bundle.js') }}"></script>
+    <script src="{{ asset('js/scripts.bundle.js') }}"></script>
     <!--end::Global Theme Bundle-->
     <!--begin::Page Scripts(used by this page)-->
-    <script src="{{ asset('js/login/login-general.js') }}"></script>
+    @stack('scripts')
+    <script src="{{ asset('js/login-general.js') }}?v={{ filemtime(public_path('js/login-general.js')) }}"></script>
     <!--end::Page Scripts-->
 </body>
 <!--end::Body-->

@@ -13,7 +13,7 @@ return [
     |
     */
 
-    'name' => env('APP_NAME', 'Laravel'),
+    'name' => env('APP_NAME', 'E-Vendor'),
 
     /*
     |--------------------------------------------------------------------------
@@ -67,7 +67,7 @@ return [
     |
     */
 
-    'timezone' => 'UTC',
+    'timezone' => 'Asia/Jakarta',
 
     /*
     |--------------------------------------------------------------------------
@@ -80,7 +80,7 @@ return [
     |
     */
 
-    'locale' => 'en',
+    'locale' => 'id',
 
     /*
     |--------------------------------------------------------------------------
@@ -122,6 +122,19 @@ return [
     'key' => env('APP_KEY'),
 
     'cipher' => 'AES-256-CBC',
+
+    /*
+    |--------------------------------------------------------------------------
+    | Notification Email Configuration
+    |--------------------------------------------------------------------------
+    |
+    | Email addresses to notify for various application events
+    |
+    */
+
+    'qa_notification_emails' => env('QA_NOTIFICATION_EMAILS', ''),
+
+    'procurement_notification_emails' => env('PROCUREMENT_NOTIFICATION_EMAILS', ''),
 
     /*
     |--------------------------------------------------------------------------
