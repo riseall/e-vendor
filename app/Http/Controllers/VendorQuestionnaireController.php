@@ -8,6 +8,7 @@ use App\Mail\VendorAuditQuestionnaireSubmittedToQa;
 use Illuminate\Support\Facades\Mail;
 use App\Models\VendorAuditQuestionTemplate;
 use App\Services\VendorApplicationWorkflowService;
+use App\Services\VendorFileService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -37,7 +38,7 @@ class VendorQuestionnaireController extends Controller
         ]);
     }
 
-    public function saveDraft(Request $request, int $auditId)
+    public function saveDraft(Request $request, int $auditId, VendorFileService $fileService)
     {
         $audit = $this->loadAuditForVendor($auditId);
 
@@ -61,7 +62,11 @@ class VendorQuestionnaireController extends Controller
 
         // Merge existing payload to not lose previous files if not re-uploaded
         $existingPayload = $audit->questionnaire_payload ?? [];
-        $mergedAnswers = array_replace($existingPayload, $answers);
+        $mergedAnswers = $this->persistTempAnswers(
+            $audit,
+            array_replace($existingPayload, $answers),
+            $fileService
+        );
 
         $audit->update([
             'questionnaire_payload' => $mergedAnswers,
@@ -75,7 +80,7 @@ class VendorQuestionnaireController extends Controller
         ]);
     }
 
-    public function submit(Request $request, int $auditId, VendorApplicationWorkflowService $workflow, \App\Services\VendorApplicationNotificationService $notification)
+    public function submit(Request $request, int $auditId, VendorApplicationWorkflowService $workflow, \App\Services\VendorApplicationNotificationService $notification, VendorFileService $fileService)
     {
         $audit = $this->loadAuditForVendor($auditId);
 
@@ -116,7 +121,11 @@ class VendorQuestionnaireController extends Controller
         }
 
         // Merge existing payload to not lose previous files if not re-uploaded
-        $mergedAnswers = array_replace($existingPayload, $answers);
+        $mergedAnswers = $this->persistTempAnswers(
+            $audit,
+            array_replace($existingPayload, $answers),
+            $fileService
+        );
 
         $isRevision = $audit->status === VendorAudit::STATUS_NEED_REVISION;
 
@@ -192,5 +201,46 @@ class VendorQuestionnaireController extends Controller
 
         $categoryIds = $audit->application->categories->pluck('category_id')->all();
         return VendorAuditQuestionTemplate::forCategories($categoryIds);
+    }
+
+    private function persistTempAnswers(VendorAudit $audit, array $answers, VendorFileService $fileService): array
+    {
+        $move = function ($value, string $fieldKey) use (&$move, $audit, $fileService) {
+            if (is_array($value)) {
+                return array_map(fn ($item) => $move($item, $fieldKey), $value);
+            }
+
+            if (!is_string($value) || trim($value) === '') {
+                return $value;
+            }
+
+            $path = trim($value);
+            if (preg_match('/storage\/(temp_vendor\/.+)$/', $path, $matches)) {
+                $path = $matches[1];
+            }
+            $path = ltrim($path, '/');
+
+            if (!str_starts_with($path, 'temp_vendor/')) {
+                return $value;
+            }
+
+            $stored = $fileService->storeFromTempPath(
+                $audit->application,
+                $path,
+                'vendor_docs/audit/' . $audit->id,
+                'audit_questionnaire',
+                $fieldKey,
+                $audit->id,
+                Auth::user()
+            );
+
+            return $stored ?? $value;
+        };
+
+        foreach ($answers as $key => $value) {
+            $answers[$key] = $move($value, (string) $key);
+        }
+
+        return $answers;
     }
 }

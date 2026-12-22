@@ -105,6 +105,22 @@ class ManagerDivisionPermissionService
     }
 
     /**
+     * Ambil seluruh permission approval & notifikasi untuk role Manager / General Manager (kebutuhan simulasi).
+     *
+     * @return array<int, string>
+     */
+    public function allPermissionsForRole(string $roleName): array
+    {
+        $byDivision = self::ROLE_DIVISION_PERMISSIONS[$roleName] ?? [];
+        $all = [];
+        foreach ($byDivision as $perms) {
+            $all = array_merge($all, $perms);
+        }
+
+        return array_values(array_unique($all));
+    }
+
+    /**
      * Sinkronkan direct permission user berdasarkan role (Manager / General Manager) dan divisi SPK.
      */
     public function syncForUser(User $user, ?string $kodeDivisi, ?string $kodeDepartemen): void
@@ -124,21 +140,20 @@ class ManagerDivisionPermissionService
         }
 
         $division = $this->resolveDivision($kodeDivisi, $kodeDepartemen);
+        $targetNames = [];
+
         if ($division === null) {
-            Log::warning('Division permission sync skipped because SPK division is unknown.', [
-                'user_id'         => $user->id,
-                'username'        => $user->username,
-                'kode_divisi'     => $kodeDivisi,
-                'kode_departemen' => $kodeDepartemen,
-            ]);
-            return;
+            // shortcut: fallback semua permission Manager/GM untuk akun simulasi/non-Procurement-QA di branch simulasi
+            foreach ($matchedRoles as $roleName) {
+                $targetNames = array_merge($targetNames, $this->allPermissionsForRole($roleName));
+            }
+        } else {
+            foreach ($matchedRoles as $roleName) {
+                $rolePerms = self::ROLE_DIVISION_PERMISSIONS[$roleName][$division] ?? [];
+                $targetNames = array_merge($targetNames, $rolePerms);
+            }
         }
 
-        $targetNames = [];
-        foreach ($matchedRoles as $roleName) {
-            $rolePerms = self::ROLE_DIVISION_PERMISSIONS[$roleName][$division] ?? [];
-            $targetNames = array_merge($targetNames, $rolePerms);
-        }
         $targetNames = array_values(array_unique($targetNames));
 
         if (empty($targetNames)) {

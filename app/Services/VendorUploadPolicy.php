@@ -15,6 +15,17 @@ class VendorUploadPolicy
         return 'file|mimes:pdf,jpg,jpeg,png|max:' . self::MAX_FILE_KB;
     }
 
+    public static function publicStorageUrl(?string $path): ?string
+    {
+        if (!$path) {
+            return null;
+        }
+
+        $encoded = implode('/', array_map('rawurlencode', explode('/', ltrim($path, '/'))));
+
+        return asset('storage/' . $encoded);
+    }
+
     public static function validateTotalSize(FormRequest $request, $validator): void
     {
         $totalBytes = 0;
@@ -61,10 +72,10 @@ class VendorUploadPolicy
         $walk($request->all());
 
         if ($totalBytes > self::MAX_APPLICATION_BYTES) {
-            $pathsDebug = implode(', ', array_keys($countedPaths));
+            $maxMb = (int) (self::MAX_APPLICATION_BYTES / 1024 / 1024);
             $validator->errors()->add(
                 'documents',
-                'Total ukuran dokumen dalam satu permohonan maksimal 50 MB. (Terhitung: ' . round($totalBytes / 1024 / 1024, 2) . ' MB) Paths: ' . substr($pathsDebug, 0, 200)
+                "Total ukuran dokumen dalam satu permohonan maksimal {$maxMb} MB. (Terhitung: " . round($totalBytes / 1024 / 1024, 2) . ' MB)'
             );
         }
     }

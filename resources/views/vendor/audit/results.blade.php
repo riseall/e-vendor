@@ -47,7 +47,7 @@
                     }
 
                     $filePath = $audit->audit_result_path;
-                    $docUrl = $filePath ? asset('storage/' . $filePath) : null;
+                    $docUrl = $filePath ? \App\Services\VendorUploadPolicy::publicStorageUrl($filePath) : null;
                     $extension = $filePath ? strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) : '';
                     $isImage = in_array($extension, ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg']);
                     $isPdf = $extension === 'pdf';

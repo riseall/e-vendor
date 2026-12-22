@@ -16,7 +16,9 @@ class VendorUploadController extends Controller
         ]);
 
         $file = $request->file('file');
-        $filename = time() . '_' . $file->getClientOriginalName();
+        $safeBase = preg_replace('/[^A-Za-z0-9._-]/', '_', pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME));
+        $ext = strtolower($file->getClientOriginalExtension());
+        $filename = time() . '_' . (trim($safeBase, '_') ?: 'file') . ($ext ? '.' . $ext : '');
 
         // Simpan sementara di storage/app/public/temp_vendor
         $path = $file->storeAs('temp_vendor', $filename, 'public');
@@ -24,7 +26,7 @@ class VendorUploadController extends Controller
         return response()->json([
             'success' => true,
             'path' => $path,
-            'url' => asset('storage/' . $path),
+            'url' => VendorUploadPolicy::publicStorageUrl($path),
             'original_name' => $file->getClientOriginalName(),
             'field_name' => $request->field_name
         ]);

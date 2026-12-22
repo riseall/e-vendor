@@ -377,7 +377,12 @@ class RegistrasiController extends Controller
     ) {
         $user = Auth::user();
         $canAccess = $application->user_id === $user?->id
-            || ($user && ($user->can('verifikasi-detail') || $user->can('supplier-detail') || $user->can('verifikasi-list')));
+            || ($user && (
+                $user->can('verifikasi-detail')
+                || $user->can('supplier-detail')
+                || $user->can('verifikasi-list')
+                || $user->can('audit-list')
+            ));
 
         abort_unless($canAccess, 403);
 
