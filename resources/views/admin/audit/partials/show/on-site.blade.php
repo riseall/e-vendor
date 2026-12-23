@@ -78,14 +78,24 @@
         </div>
 
         <div class="card-body">
-            @if (in_array(
-                    $audit->status,
-                    [
-                        \App\Models\VendorAudit::STATUS_PENDING_MANAGER,
-                        \App\Models\VendorAudit::STATUS_COMPLETED,
-                        \App\Models\VendorAudit::STATUS_REJECTED,
-                    ],
-                    true) && $audit->audit_result_path)
+            @php
+                $isOnHoldFinal =
+                    $audit->status === \App\Models\VendorAudit::STATUS_COMPLETED &&
+                    $audit->audit_result_category === 'on_hold';
+                $showResultSummary =
+                    in_array(
+                        $audit->status,
+                        [
+                            \App\Models\VendorAudit::STATUS_PENDING_MANAGER,
+                            \App\Models\VendorAudit::STATUS_COMPLETED,
+                            \App\Models\VendorAudit::STATUS_REJECTED,
+                        ],
+                        true,
+                    ) && $audit->audit_result_path;
+                $showResultForm = !$showResultSummary || $isOnHoldFinal;
+            @endphp
+
+            @if ($showResultSummary)
                 @php
                     $isPendingManager = $audit->status === \App\Models\VendorAudit::STATUS_PENDING_MANAGER;
                     $cat = $audit->audit_result_category;
@@ -102,8 +112,11 @@
                         $badgeClass = 'badge-light-primary text-primary';
                         $catLabel = strtoupper(str_replace('_', ' ', $cat ?? '—'));
                     }
+                    $panelClass = $isPendingManager || $isOnHoldFinal ? '' : 'is-approved';
+                    $statusBadgeClass = $isPendingManager || $isOnHoldFinal ? 'is-pending' : 'is-approved';
+                    $statusBadgeLabel = $isPendingManager ? 'MENUNGGU MANAGER' : ($isOnHoldFinal ? 'ON HOLD' : 'FINAL');
                 @endphp
-                <div class="verification-panel {{ $isPendingManager ? '' : 'is-approved' }} p-5">
+                <div class="verification-panel {{ $panelClass }} {{ $showResultForm ? 'mb-6' : '' }} p-5">
                     <div
                         class="verification-panel-head mb-4 pb-3 border-bottom d-flex justify-content-between align-items-center">
                         <div class="min-w-0">
@@ -113,8 +126,8 @@
                             </div>
                         </div>
                         <div>
-                            <span class="verif-status-badge {{ $isPendingManager ? 'is-pending' : 'is-approved' }}">
-                                {{ $isPendingManager ? 'MENUNGGU MANAGER' : 'FINAL' }}
+                            <span class="verif-status-badge {{ $statusBadgeClass }}">
+                                {{ $statusBadgeLabel }}
                             </span>
                         </div>
                     </div>
@@ -154,13 +167,28 @@
                         @endif
                     </div>
                 </div>
-            @else
+            @endif
+
+            @if ($showResultForm)
+                @if ($isOnHoldFinal)
+                    <div class="alert alert-custom alert-light-warning mb-5" role="alert">
+                        <div class="alert-icon"><i class="fas fa-pause-circle text-warning"></i></div>
+                        <div class="alert-text">
+                            Hasil audit saat ini berstatus <strong>ON HOLD</strong>. Anda dapat memperbarui keputusan
+                            dan keterangan di bawah ini (unggah file baru bersifat opsional) untuk diajukan ulang ke
+                            Manager.
+                        </div>
+                    </div>
+                @endif
                 <form method="POST" action="{{ route('qa.audit.store-result', $audit->id) }}"
                     enctype="multipart/form-data">
                     @csrf
                     <div class="form-group row">
                         <label class="col-3 col-form-label font-weight-bold text-right text-dark">File Hasil Audit
-                            <span class="text-danger">*</span></label>
+                            @if (!$audit->audit_result_path)
+                                <span class="text-danger">*</span>
+                            @endif
+                        </label>
                         <div class="col-6">
                             @if ($audit->audit_result_path)
                                 <div class="mb-3">
@@ -200,7 +228,8 @@
                         <div class="col-3"></div>
                         <div class="col-6">
                             <button type="submit" class="btn btn-primary font-weight-bold">
-                                <i class="flaticon2-save"></i> Simpan Hasil Audit
+                                <i class="flaticon2-save"></i>
+                                {{ $isOnHoldFinal ? 'Perbarui & Kirim Ulang ke Manager' : 'Simpan Hasil Audit' }}
                             </button>
                         </div>
                     </div>

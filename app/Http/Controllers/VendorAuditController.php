@@ -391,7 +391,10 @@ class VendorAuditController extends Controller
             in_array($audit->status, [
                 VendorAudit::STATUS_SCHEDULE_CONFIRMED,
                 VendorAudit::STATUS_IN_PROGRESS
-            ], true),
+            ], true) || (
+                $audit->status === VendorAudit::STATUS_COMPLETED
+                && $audit->audit_result_category === 'on_hold'
+            ),
             422
         );
 

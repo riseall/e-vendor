@@ -183,6 +183,8 @@
                                     <i class="fas fa-check text-white"></i>
                                 @elseif($step['status'] === 'danger')
                                     <i class="fas fa-exclamation text-white"></i>
+                                @elseif($step['status'] === 'warning')
+                                    <i class="fas fa-pause text-white"></i>
                                 @elseif($step['status'] === 'current')
                                     <i class="{{ $step['icon'] }} text-white"></i>
                                 @else

@@ -458,6 +458,11 @@ class DashboardController extends Controller
             $pipelineSteps[1]['status'] = 'completed';
             $pipelineSteps[2]['status'] = 'completed';
             $pipelineSteps[3]['status'] = 'current';
+        } elseif ($status === VendorApplication::STATUS_ON_HOLD) {
+            $pipelineSteps[0]['status'] = 'completed';
+            $pipelineSteps[1]['status'] = 'completed';
+            $pipelineSteps[2]['status'] = 'completed';
+            $pipelineSteps[3]['status'] = 'warning';
         } elseif ($status === VendorApplication::STATUS_APPROVED) {
             $pipelineSteps[0]['status'] = 'completed';
             $pipelineSteps[1]['status'] = 'completed';

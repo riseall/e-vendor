@@ -2458,6 +2458,12 @@ screen and (max-height: 920px) {
     animation: step-heartbeat 1.8s infinite ease-in-out;
 }
 
+.vnd-step-circle--warning {
+    background: #f59e0b;
+    color: #ffffff;
+    border: 3px solid #fef3c7;
+}
+
 .vnd-step-circle--danger::after {
     content: "";
     position: absolute;
